@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "node tools/contact.mjs",
+  "buildCommand": "if [ -f tools/contact.mjs ]; then node tools/contact.mjs; fi",
   "outputDirectory": ".",
   "headers": [
     { "source": "/assets/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
