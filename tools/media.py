@@ -11,9 +11,9 @@ CLIPS = {
  'cbs/packers':('g:NFLT-BUMP-Team-Transition-GB.gif',.6,{'cut':(0,38),'hold':.9}), 'cbs/seahawks':('g:NFLT-BUMP-Team-Transition-SEA.gif',.6,{'cut':(0,38),'hold':.9}),
  'cbs/cardinals':('g:NFLT-BUMP-Team-Transition-ARZ.gif',.6,{'cut':(0,38),'hold':.9}), 'cbs/player':('j:145780',.6,{}),
  'cbs/minshew':('j:b95b69',.55,{}), 'cbs/watson':('j:eb3b65',.55,{}),
- 'fubo/news':('j:83b0a8',.6,{}), 'fubo/slate':('j:4119f2',.75,{}), 'fubo/movies-slate':('j:4cca2f',.5,{}),
+ 'fubo/news':('j:83b0a8',.6,{'cut':(6,36),'hold':.6}), 'fubo/slate':('j:4119f2',.75,{}), 'fubo/movies-slate':('j:4cca2f',.5,{}),
  'fubo/mancave':('j:82a948',.55,{}), 'fubo/mancave-v':('j:24f768',.55,{}), 'fubo/night-open':('j:8f720d',.6,{}),
- 'fubo/night-wipe':('j:ef220e',.5,{'cut':(10,88)}), 'fubo/logo-ring':('j:541af8',.5,{}), 'fubo/logo-bracket':('j:aa54d2',.6,{}),
+ 'fubo/night-wipe':('j:ef220e',.5,{'cut':(21,82)}), 'fubo/logo-ring':('j:541af8',.5,{}), 'fubo/logo-bracket':('j:aa54d2',.6,{}),
  'fubo/football':('j:8d3c93',.6,{}),
  'public/swarms':('j:5f08d2',.55,{}), 'public/keynote':('j:26e470',.5,{}), 'public/explainer':('j:c299ed',.5,{}),
  'public/nasdaq':('j:497c8a',.6,{}), 'public/assets-spot':('j:6ccb1c',.55,{'audio':1}), 'public/monologue':('j:058a1a',.92,{'audio':1}),
@@ -32,6 +32,13 @@ CLIPS = {
  'careerbuilder/balance':('g:WORK_LIFE_BALANCE_V1.gif',.5,{}), 'careerbuilder/skills':('g:VALUABLE_JOB_SKILLS_V1.gif',.5,{}),
  'careerbuilder/hunt':('g:START_JOB_HUNT_V5_1.gif',.5,{}), 'careerbuilder/growth':('g:VERTICAL_GROWTH_04.gif',.5,{}),
 }
+CLIPS.update({
+ 'cbs/bengals':('j:085e64',.7,{'cut':(0,23),'hold':.9}), 'cbs/steelers':('j:ee0d63',.6,{}), 'cbs/newyear':('j:6f4f69',.6,{}), 'cbs/thanksgiving':('j:26d422',.6,{}),
+ 'fubo/genres':('j:f8b6e2',.5,{}), 'fubo/genres-b':('j:9c0b63',.5,{}), 'fubo/double-play':('j:9a29e5',.6,{}), 'fubo/soccer':('j:9ea5e1',.5,{}),
+ 'fubo/clickr':('j:6be964',.5,{}), 'fubo/type-ring':('j:7d240a',.5,{}), 'fubo/night-third':('j:ac8e02',.7,{}),
+ 'public/monologue-v':('j:0304e5',.92,{'audio':1}), 'public/monologue-s':('j:d46ba6',.92,{'audio':1}),
+ 'cash/btc101-y2':('j:3618e0',.6,{}), 'verneek/mark-green':('j:bc5035',.6,{}),
+})
 # Clips you can skim in the gallery get a keyframe every 10 frames so scrubbing stays smooth.
 for n in 'cbs/nfl cash/card max/wall careerbuilder/stress fubo/slate public/keynote verneek/orb pbs/title intuit/notifications'.split(): CLIPS[n][2]['skim'] = 1
 STILLS = {
@@ -43,8 +50,10 @@ STILLS = {
  'intuit/justin':'g:_INTU-EBFY21-Justin-A-16x9-Assembly-30s-DirectorsCut-04__0-00-22-20_.png','intuit/justin-b':'g:_INTU-EBFY21-Justin-A-16x9-03-25_Second-april_2__0-00-16-10_.png',
  'intuit/justin-raw':'g:justin_selects_low_res__0-00-00-00_.png',
  'intuit/volta':'j:6bda4b','intuit/taxi':'j:50079a',
- 'pbs/ep-edge':'j:cc70f4','pbs/ep-illusion':'j:f10026',
+ 'pbs/ep-edge':'g:ep-edge.jpg','pbs/ep-illusion':'g:ep-illusion.jpg',
  'verneek/aurora':'g:Orb_08-AURORA_3__0-00-02-23__2.png','verneek/scene-1':'j:b77996','verneek/scene-2':'j:3c60ac','verneek/lockup':'j:cdc8bc',
+ 'cbs/baylor':'j:06acef','cbs/villanova':'j:a554d3','fubo/anatomy':'j:b48482','max/comp':'j:def043','intuit/simon-raw':'j:a35df6',
+ 'verneek/orb-1':'j:576383','verneek/orb-2':'j:e3971b','verneek/orb-3':'j:dbff2d','verneek/orb-4':'j:7e157b','pbs/ep-holes':'g:ep-holes.jpg',
 }
 def src(s):
     k, n = s.split(':', 1)
@@ -54,8 +63,11 @@ def probe(f):
     r = json.loads(subprocess.run(['ffprobe','-v','0','-show_streams','-show_format','-of','json',f],capture_output=True,text=True).stdout)
     v = next(s for s in r['streams'] if s['codec_type']=='video')
     return v['width'], v['height'], float(r['format']['duration']), any(s['codec_type']=='audio' for s in r['streams'])
+# Finished files are kept. Delete one, or pass --all, to encode it again.
+MJ = os.path.join(os.path.dirname(__file__),'media.json'); old = json.load(open(MJ)) if os.path.exists(MJ) and '--all' not in sys.argv else {}
 man = {}
 for name, (s, pos, o) in CLIPS.items():
+    if name in old and os.path.exists(f'{OUT}/{name}.mp4'): man[name] = old[name]; continue
     f, out = src(s), f'{OUT}/{name}.mp4'
     os.makedirs(os.path.dirname(out), exist_ok=True)
     # 'cut' trims the frames where a transition's transparency was baked to white; 'hold' rests on the last good frame.
@@ -81,6 +93,7 @@ for name, (s, pos, o) in CLIPS.items():
     run('ffmpeg','-y','-v','error','-ss',str(d*pos),'-i',out,'-frames:v','1','-q:v','4',f'{OUT}/{name}.jpg')
     man[name]=dict(w=w,h=h,d=round(d,2),audio=a,kb=os.path.getsize(out)//1024)
 for name, s in STILLS.items():
+    if name in old and os.path.exists(f'{OUT}/{name}.webp'): man[name] = old[name]; continue
     im = Image.open(src(s)).convert('RGB'); im.thumbnail((1600,1600))
     os.makedirs(os.path.dirname(f'{OUT}/{name}'), exist_ok=True)
     im.save(f'{OUT}/{name}.webp', quality=80, method=6)

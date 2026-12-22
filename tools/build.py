@@ -16,16 +16,26 @@ def media(name, alt):
     return f'<video {base} controls></video>' if m['audio'] else f'<video data-loop {base} muted loop></video>'
 ar = lambda n: M[n]['w'] / M[n]['h']
 
+def film(it):
+    yid, poster, cap = it[3:].split('|'); m = M[poster]
+    return f'<figure class="film"><button type="button" class="yt" data-yt="{yid}" aria-label="Play {E(cap)}"><img src="/assets/{poster}.webp" width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy"><span class="yt-play">{PP}</span></button><figcaption>{E(cap)}</figcaption></figure>'
+
 def row(items):
-    if isinstance(items, str):
-        yid, poster, cap = items[3:].split('|'); m = M[poster]
-        return f'<figure class="film"><button type="button" class="yt" data-yt="{yid}" aria-label="Play {E(cap)}"><img src="/assets/{poster}.webp" width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy"><span class="yt-play">{PP}</span></button><figcaption>{E(cap)}</figcaption></figure>'
-    its = [i.split('|') for i in items]; tot = sum(ar(n) for n, _ in its)
-    return f'<div class="row" style="--tot:{tot:.3f}">' + ''.join(f'<figure class="{"port" if ar(n) < 1 else "land"}" style="--ar:{ar(n):.4f}">{media(n, c)}<figcaption>{E(c)}</figcaption></figure>' for n, c in its) + '</div>'
+    its = [i.split('|') for i in items]; tot = sum(ar(i[0]) for i in its); out = ''
+    for n, c, *flag in its:
+        clip = f'<div class="wall" data-wall>{media(n, c)}</div>' if flag else media(n, c)
+        out += f'<figure class="{"port" if ar(n) < 1 else "land"}" style="--ar:{ar(n):.4f}">{clip}<figcaption>{E(c)}</figcaption></figure>'
+    return f'<div class="row" style="--tot:{tot:.3f}">{out}</div>'
+
+def rows_(rows):
+    films = [r for r in rows if isinstance(r, str)]
+    if len(films) > 1: return ''.join(row(r) for r in rows if not isinstance(r, str)) + '<div class="films">' + ''.join(map(film, films)) + '</div>'
+    return ''.join(film(r) if isinstance(r, str) else row(r) for r in rows)
+still = lambda n: f'/assets/{n}.jpg' if 'd' in M[n] else f'/assets/{n}.webp'
 
 def page(path, title, desc, body, og, cls='', extra=''):
     url = SITE + path
-    fx = f'\n<script src="{ver("assets/fx.js")}" defer></script>' if cls == 'is-home' else ''
+    js = {'is-home': 'assets/fx.js', 'is-case': 'assets/case.js'}.get(cls); fx = f'\n<script src="{ver(js)}" defer></script>' if js else ''
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -114,17 +124,36 @@ def home():
     return page('/', 'Michael Leng, motion designer', H1 + ' ' + INTRO, body, 'home', 'is-home', f'<script type="application/ld+json">{ld}</script>\n')
 
 def case(k, p):
-    wall = p['id'] == 'ms-max'
-    nx = PROJECTS[(k + 1) % len(PROJECTS)]; pv = PROJECTS[k - 1]
-    txt = lambda h, t: f'<div class="txt"><h2>{E(h)}</h2><p>{E(t)}</p></div>'
-    # The first beat leads with the work, then says what it was.
-    secs = ''.join(f'<section class="beat{" first" if j == 0 else ""}">' + (row(rows[0]) + txt(h, t) + ''.join(map(row, rows[1:])) if j == 0 else txt(h, t) + ''.join(map(row, rows))) + '</section>\n' for j, (h, t, rows) in enumerate(p['body']))
-    if wall: secs = secs.replace('<figure class="land" style="--ar:2.6667"><video', '<figure class="land" style="--ar:2.6667"><div class="wall" data-wall><video', 1).replace('</video><figcaption>', '</video></div><figcaption>', 1).replace('landing on the globe</figcaption>', 'landing on the globe. Move across the wall to walk a 5′9″ visitor along it.</figcaption>', 1)
+    nx = PROJECTS[(k + 1) % len(PROJECTS)]
+    txt = lambda h, t='': f'<div class="txt"><h2>{E(h)}</h2>' + (f'<p>{E(t)}</p>' if t else '') + '</div>'
+    ch = lambda name, inner, cls='': f'<section class="beat {cls}" data-ch="{E(name)}">{inner}</section>\n'
     facts = ''.join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in p['facts'])
-    body = f'''<article class="case" style="--c:{p['color']}">
-<header class="case-head"><p class="crumb"><a href="/#work">Work</a><span>{E(p['kind'])}</span></p><h1>{E(p['title'])}</h1><p class="lede">{E(p['lede'])}</p><dl>{facts}</dl></header>
-{secs}</article>
-<nav class="next" aria-label="More work" style="--c:{nx['color']}"><a class="next-a" href="/work/{nx['id']}/"><div class="shot">{media(nx['tile'], '')}</div><div><p>Next project</p><h2>{E(nx['title'])}</h2><p>{E(nx['kind'])}</p></div></a><p class="next-l"><a class="btn" href="/work/{pv['id']}/">Previous: {E(pv['title'])}</a><a class="btn" href="/#work">All work</a></p></nav>'''
+    hero = ''.join(media(n, '').replace('aria-label=""', 'aria-hidden="true"') for n in p['hero'])
+    story = '<ol class="story">' + ''.join(f'<li><h3>{h}</h3><p>{E(t)}</p></li>' for h, t in zip(('Brief', 'Process', 'Outcome'), p['story'])) + '</ol>'
+    if p.get('stats'): story += '<dl class="stats">' + ''.join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in p['stats']) + '</dl>'
+    secs = ''
+    for h, t, rows, *steps in p['body']:
+        m = rows_(rows)
+        if steps: m = f'<div class="stepped">{m}<ol class="steps">' + ''.join(f'<li><h3>{E(a)}</h3><p>{E(b)}</p></li>' for a, b in steps[0]) + '</ol></div>'
+        secs += ch(h, txt(h, t) + m)
+    img, safe, pins = p['frame']; m = M[img]
+    dots = ''.join(f'<button type="button" class="pin" style="left:{x}%;top:{y}%" data-pin="{i}" aria-label="{i}. {E(n)}">{i}</button>' for i, (x, y, n, _) in enumerate(pins, 1))
+    notes = ''.join(f'<li data-pin="{i}"><h3>{E(n)}</h3><p>{E(d)}</p></li>' for i, (_, _, n, d) in enumerate(pins, 1))
+    sw = ''.join(f'<button type="button" class="sw" style="--s:{c};flex-grow:{max(v, 11)}" data-hex="{c}" aria-label="Copy {c}, {v} percent of the sampled area"><i></i><b>{c}</b><span>{v}%</span></button>' for c, v in p['palette'])
+    brk = txt('Breakdown', 'How one key frame is built, and the colors sampled from the finished work. Point at the frame to pick a color, then click or tap to copy it.')
+    brk += f'''<div class="anat {"tall" if m["w"] < m["h"] else ""}" style="--ar:{m["w"] / m["h"]:.4f}"><div class="fr" data-pick><img src="{still(img)}" width="{m["w"]}" height="{m["h"]}" alt="{E(p["title"])}, annotated key frame" loading="lazy">{'<span class="safe" aria-hidden="true"></span>' if safe else ''}{dots}</div>
+<div class="notes"><ol>{notes}</ol><p class="info" aria-hidden="true"><i id="ichip"></i><span id="ihex">#------</span><span id="irgb">R --- G --- B ---</span></p>{'<button type="button" class="btn" id="safe" aria-pressed="false">Show title safe</button>' if safe else ''}</div></div>
+<div class="pal">{sw}</div>'''
+    cred = '<dl class="cred">' + ''.join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in p['credits']) + '</dl>'
+    strip = ''.join(f'<li><a href="/work/{q["id"]}/" style="--c:{q["color"]}"{" aria-current=page" if q is p else ""}><img src="{still(q["tile"])}" width="{M[q["tile"]]["w"]}" height="{M[q["tile"]]["h"]}" alt="" loading="lazy"><span>{E(q["title"])}</span></a></li>' for q in PROJECTS)
+    body = f'''<nav class="chaps" id="chaps" aria-label="Chapters" style="--c:{p['color']}"></nav>
+<article class="case" style="--c:{p['color']}">
+<header class="case-hero" data-ch="Overview"><div class="hm n{len(p['hero'])}{' '+p['pos'] if p.get('pos') else ''}">{hero}</div><div class="ht"><p class="crumb"><a href="/#work">Work</a><span>{E(p['kind'])}</span></p><h1>{E(p['title'])}</h1><p class="lede">{E(p['lede'])}</p></div></header>
+<dl class="facts">{facts}</dl>
+<div class="lead">{rows_(p['reel'])}</div>
+{ch('How it went', txt('How it went') + story)}{secs}{ch('Breakdown', brk, 'brk')}{ch('Credits', txt('Credits') + cred, 'credits')}</article>
+<nav class="next" aria-label="More work" style="--c:{nx['color']}"><div class="txt"><h2>All the work</h2></div><ul class="strip">{strip}</ul>
+<a class="next-a" href="/work/{nx['id']}/"><div class="shot">{media(nx['tile'], '')}</div><div><p>Next project</p><h2>{E(nx['title'])}</h2><p>{E(nx['kind'])}</p></div></a></nav>'''
     return page(f'/work/{p["id"]}/', f'{p["title"]}, {p["kind"][0].lower() + p["kind"][1:]} by Michael Leng', p['lede'], body, p['id'], 'is-case')
 
 def write(f, s):
