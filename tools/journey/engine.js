@@ -2,6 +2,7 @@
    Built into assets/journey.js by `npm run build` in this folder. */
 import * as T from 'three';
 import { WORLDS } from './worlds.js';
+import { DETAIL } from './detail.js';
 
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x) };
@@ -43,15 +44,15 @@ export function create(canvas, D) {
   const planeG = {}; const plane = n => planeG[n] ??= new T.PlaneGeometry(1, 1, n, 1);
   /* A clip hung in space, like a 3D layer: the picture, a hairline frame, and a dark back. */
   K.panel = (name, w, o = {}) => {
-    const m = D.media[name] || {}, ar = o.ar || m.a, h = w / ar, u = { map: { value: black }, uS: { value: new T.Vector2(w, h) }, uB: { value: o.bend || 0 }, uG: { value: o.gain || 1 }, uC: { value: new T.Color(o.color || '#fff') }, uH: { value: 0 }, uR: { value: new T.Vector4(0, 0, 1, 1) } };
+    const m = D.media[name] || {}, ar = o.ar || m.a, h = w / ar, u = { map: { value: black }, uS: { value: new T.Vector2(w, h) }, uB: { value: o.bend || 0 }, uG: { value: o.gain || 1 }, uC: { value: new T.Color(o.color || '#fff') }, uH: { value: 0 }, uR: { value: new T.Vector4(0, 0, 1, 1) }, uQ: { value: o.round || 0 } };
     const mat = K.shader({
       uniforms: u, side: T.DoubleSide,
       vertexShader: `varying vec2 v;varying vec3 w;uniform vec2 uS;uniform float uB;void main(){v=uv;vec3 p=position;p.z+=uB*p.x*p.x*uS.x;p.xy*=uS;vec4 q=modelMatrix*vec4(p,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
-      fragmentShader: `${FOG}varying vec2 v;varying vec3 w;uniform sampler2D map;uniform vec2 uS;uniform vec3 uC;uniform vec4 uR;uniform float uG,uH;void main(){vec2 e=min(v,1.-v)*uS;float d=min(e.x,e.y);vec3 c;
+      fragmentShader: `${FOG}varying vec2 v;varying vec3 w;uniform sampler2D map;uniform vec2 uS;uniform vec3 uC;uniform vec4 uR;uniform float uG,uH,uQ;void main(){vec2 e=min(v,1.-v)*uS;float d=min(e.x,e.y);if(uQ>0.){vec2 q=max(uQ-e,0.);if(length(q)>uQ)discard;d=1.;}vec3 c;
       if(gl_FrontFacing){c=lin(texture2D(map,uR.xy+v*uR.zw).rgb)*uG;c=mix(c,uC*1.6,(1.-smoothstep(.015,.04,d))*(.25+uH));}else{c=vec3(.012)+uC*.5*(1.-smoothstep(.02,.05,d));}
       gl_FragColor=vec4(haze(c,w),1.);}`
     });
-    const mesh = new T.Mesh(plane(o.bend ? 24 : 1), mat); mesh.position.set(...(o.at || [0, 0, -10])); mesh.rotation.set(...(o.rot || [0, 0, 0])); mesh.userData = { hov: u.uH, href: o.href };
+    const mesh = new T.Mesh(plane(o.bend ? 24 : 1), mat); mesh.position.set(...(o.at || [0, 0, -10])); mesh.rotation.set(...(o.rot || [0, 0, 0])); mesh.userData = { hov: u.uH, href: o.href, k: K.k };
     if (o.href) { mesh.geometry = mesh.geometry.clone(); mesh.geometry.computeBoundingSphere(); mesh.raycast = rayPanel; mesh.userData.w = w; mesh.userData.h = h; K.links.push(mesh) }
     const src = o.poster ? D.base + o.poster : m && (m.v ? `${D.base}/assets/${name}.jpg` : `${D.base}/assets/${name}.webp`);
     const c = { mesh, u, src, video: m.v && o.video ? `${D.base}/assets/${name}.mp4` : null, from: o.from || 0, el: null, k: K.k, live: false }; K.clips.push(c); K.group.add(mesh); return mesh;
@@ -148,16 +149,16 @@ void main(){vec2 A=vec2(as,1.),q=v;float edge=1.;
   const pace = ms => { if (ms > 26 && ms < 200) { if (++slow > 40 && quality > .6) { quality = Math.max(.6, quality * .84); slow = 0; size(W, H) } } else slow = Math.max(0, slow - 1) };
 
   /* ---------- build worlds as they come near ---------- */
-  function near(k) { for (const j of [k, k + 1, k - 1]) { const s = S[j]; if (!s || s.built) continue; s.built = true; K.group = s.g; K.k = j; s.tick = s.W.build(K, s) || (() => { }); scene.updateMatrixWorld(true); if (j !== k) break } }
+  function near(k, rest) { for (const j of [k, k + 1, k - 1]) { const s = S[j]; if (!s || s.built || (j !== k && !rest)) continue; s.built = true; K.group = s.g; K.k = j; K.st = s; const t0 = s.W.build(K, s), t1 = DETAIL[s.id]?.(K, s); K.group = s.g; s.tick = (...a) => { t0?.(...a); t1?.(...a) }; scene.updateMatrixWorld(true); if (j !== k) { R.setRenderTarget(A); R.compileAsync?.(s.g, cam, scene).catch(() => { }); break } } }
   function load(c) { if (!c.u.map.value || c.u.map.value === black) { if (c.src) c.u.map.value = tex(c.src) } }
   function clips(x, calm) {
     for (const c of K.clips) {
       const d = Math.abs(x - c.k); if (d < 2.3) load(c); if (!c.video) continue;
       const want = d < .62 && !S[c.k].hidden && !document.hidden && !calm && c.mesh.visible;
-      if (want && !c.el) { const v = c.el = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto'; v.src = c.video; if (c.from) { const skip = () => { if (v.currentTime < c.from - .1) v.currentTime = c.from }; v.addEventListener('loadedmetadata', skip); v.addEventListener('timeupdate', skip) } c.vt = new T.VideoTexture(v); c.vt.colorSpace = T.NoColorSpace }
+      if (want && !c.el) { const v = c.el = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto'; v.src = c.video; if (c.from) { const skip = () => { if (v.currentTime < c.from - .1) v.currentTime = c.from }; v.addEventListener('loadedmetadata', skip); v.addEventListener('timeupdate', skip) } c.seen = false; const ok = () => { if (v.currentTime > c.from) c.seen = true; else watch() }, watch = () => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(ok) : setTimeout(ok, 250); watch(); c.vt = new T.VideoTexture(v); c.vt.colorSpace = T.NoColorSpace }
       if (want && !c.live) { c.live = true; c.el.play().catch(() => { }) }
       if (!want && c.live) { c.live = false; c.el.pause() }
-      if (c.live && c.el.readyState > 2 && c.el.currentTime > c.from + .04 && c.u.map.value !== c.vt) { c.vt.needsUpdate = true; c.u.map.value = c.vt }
+      if (c.live && c.el.readyState > 2 && c.seen && c.u.map.value !== c.vt) { c.vt.needsUpdate = true; c.u.map.value = c.vt }
       if (c.el && d > 1.6) { c.u.map.value = tex(c.src); c.vt.dispose(); c.el.removeAttribute('src'); c.el.load(); c.el = null }
     }
   }
@@ -181,21 +182,21 @@ void main(){vec2 A=vec2(as,1.),q=v;float edge=1.;
     /* The picture is centred in whatever part of the window the panels leave free. */
     const [L, Tp, Rr, Bt] = o.win; cam.setViewOffset(W, H, -(L - Rr) / 2 - o.lean * W, -(Tp - Bt) / 2, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); px();
     if (lastS === null || cut) lastS = s; const sp = Math.abs(s - lastS) / Math.max(dt, .004); speed += (sp - speed) * (1 - Math.exp(-dt * 7)); lastS = s; cur = x;
-    near(k); clips(x, calm);
+    near(k, Math.abs(x - k) < .2); near(Math.min(N - 1, Math.max(0, Math.ceil(x - .28))), false); clips(x, calm);
     const a = Math.min(N - 2, Math.floor(x)), f = smooth(.36, .7, x - a), S0 = S[a], S1 = S[a + 1], C = (i, tg) => tg.copy(S0.bg[i]).lerp(S1.bg[i], f);
     C(0, skyU.a.value); C(1, skyU.b.value); C(2, skyU.g.value); { const dip = 1 - .62 * (4 * f * (1 - f)); skyU.a.value.multiplyScalar(dip); skyU.b.value.multiplyScalar(dip); skyU.g.value.multiplyScalar(dip) } C(3, debU.uA.value); C(4, pathMat.uniforms.uInk.value); U.uFogC.value.copy(skyU.a.value).lerp(skyU.b.value, .3); U.uFogD.value = mix(S0.fog, S1.fog, f); scene.fog.color.copy(U.uFogC.value); scene.fog.density = U.uFogD.value; skyU.dir.value.set(0, .12, -1).applyQuaternion(S0.q).lerp(v1.set(0, .12, -1).applyQuaternion(S1.q), f).normalize();
     key.color.copy(skyU.g.value).lerp(tmpC.set('#fff'), .72); rim.color.copy(debU.uA.value); key.position.copy(cam.position).add(v1.set(6, 10, 6).applyQuaternion(cam.quaternion)); key.target.position.copy(cam.position).add(v1.set(0, 0, -14).applyQuaternion(cam.quaternion)); rim.position.copy(cam.position).add(v1.set(-9, 3, -26).applyQuaternion(cam.quaternion)); rim.target.position.copy(key.target.position);
-    for (const w of S) { const p = x - w.k, on = p > -.72 && p < .82 && !w.hidden; w.g.visible = on && !!w.built; if (w.g.visible) w.tick(p, T0, dt, calm) }
+    K.fade = 0; for (const w of S) { const p = x - w.k, on = p > (w.W.from ?? -.72) && p < (w.W.to ?? .82) && !w.hidden; w.g.visible = on && !!w.built; if (w.g.visible) { w.tick(p, T0, dt, calm); if (w.floors) for (const [m, a] of w.floors) m.uniforms.al.value = a * smooth(-.5, -.2, p) * (1 - smooth(.6, .8, p)) } }
     kfs.forEach((d, i) => { d.parent.visible = i > 0 && Math.abs(x - i) < 1.6; const z = 1 + .35 * Math.exp(-Math.abs(x - i) * 9); d.scale.set(z, z, z * .45); d.rotateZ(dt * .5 * (calm ? 0 : 1)) });
     if (hover) hover.userData.hov.value += (1 - hover.userData.hov.value) * .2; K.links.forEach(l => { if (l !== hover && l.userData.hov.value > .001) l.userData.hov.value *= .85 });
     pathMat.uniforms.uNow.value = t * D.fps;
 
     R.setRenderTarget(A); R.clear(); R.render(scene, cam);
-    const st = S[k]; dU.fo.value += ((st.focus * mix(1.4, 1, po.w)) - dU.fo.value) * (cut ? 1 : 1 - Math.exp(-dt * 5)); dU.ap.value = small ? 1.1 : 1.35;
+    const st = S[k]; dU.fo.value += ((st.focus * mix(1.4, 1, po.w)) - dU.fo.value) * (cut ? 1 : 1 - Math.exp(-dt * 5)); dU.ap.value += ((small ? 1.1 : 1.35) * (st.W.ap ?? 1) - dU.ap.value) * (cut ? 1 : 1 - Math.exp(-dt * 5));
     run(dof, DF); vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (cut) pvp.copy(vp); mU.iv.value.copy(vp).invert(); mU.pv.value.copy(pvp); pvp.copy(vp); mU.sh.value = calm || cut ? 0 : clamp(.0165 / Math.max(dt, .004), .2, 1.6) * .95; mU.tm.value = T0 % 7; run(blur, MB);
     let src = MB; mips.forEach((m, i) => { dnU.t.value = src.texture; dnU.p.value.set(1 / src.width, 1 / src.height); dnU.th.value = i ? 0 : st.W.thr ?? .72; run(down, m); src = m });
     let low = mips.at(-1); for (let i = mips.length - 2; i >= 0; i--) { upU.t.value = mips[i].texture; upU.l.value = low.texture; upU.p.value.set(1 / low.width, 1 / low.height); run(up, ups[i]); low = ups[i] }
-    cU.bl.value = low.texture; cU.tm.value = T0 % 100; cU.bm.value = mix(S0.W.bloom ?? .3, S1.W.bloom ?? .3, f); cU.vg.value = mix(S0.W.vig ?? 1, S1.W.vig ?? 1, f); cU.ca.value = .006 + clamp(speed / 60) * .026; cU.fade.value = o.fade || 0;
+    cU.bl.value = low.texture; cU.tm.value = T0 % 100; cU.bm.value = mix(S0.W.bloom ?? .3, S1.W.bloom ?? .3, f); cU.vg.value = mix(S0.W.vig ?? 1, S1.W.vig ?? 1, f); cU.ca.value = .006 + clamp(speed / 60) * .026; cU.fade.value = Math.max(o.fade || 0, K.fade);
     const X = o.fx || {}; cU.sp.value = X.split || 0; cU.gw.value = X.glow || 0; cU.ec.value = X.echo || 0; cU.mo.value = X.mosaic || 0; cU.ka.value = X.kaleido || 0; cU.tu.value = X.tube || 0;
     if (X.echo) { cU.P.value = FB.texture; run(comp, FA); copyU.t.value = FA.texture; run(copy, null);[FA, FB] = [FB, FA] } else run(comp, null);
     cut = false; return { speed, k, x };
@@ -205,7 +206,7 @@ void main(){vec2 A=vec2(as,1.),q=v;float edge=1.;
   return {
     size, frame, pace, dur, S, K,
     mouse: (x, y) => { mouse[0] = x; mouse[1] = y },
-    pick(x, y) { nd.set(x * 2 - 1, 1 - y * 2); rc.setFromCamera(nd, cam); const l = K.links.filter(m => m.parent.visible && m.visible && Math.abs(cur - S.findIndex(s => s.g === m.parent)) < .45); const h = rc.intersectObjects(l, false).sort((a, b) => a.distance - b.distance)[0]; hover = h ? h.object : null; return hover?.userData.href || null },
+    pick(x, y) { nd.set(x * 2 - 1, 1 - y * 2); rc.setFromCamera(nd, cam); const l = K.links.filter(m => m.visible && S[m.userData.k].g.visible && Math.abs(cur - m.userData.k) < .45); const h = rc.intersectObjects(l, false).sort((a, b) => a.distance - b.distance)[0]; hover = h ? h.object : null; return hover?.userData.href || null },
     hide(k, on) { S[k].hidden = on }, cut() { cut = true }, ready: () => K.clips.filter(c => Math.abs(cur - c.k) < 1 && c.src).every(c => { const m = c.u.map.value; return m !== black && (c.live ? true : !!m.image?.complete) }),
     lost: f => canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); f() }),
     q: () => ({ quality, W: res.x, H: res.y, calls: R.info.render.calls, tris: R.info.render.triangles }),

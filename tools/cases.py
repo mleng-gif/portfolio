@@ -1,4 +1,4 @@
-"""The nine case studies. Order here is the order on the site.
+"""The case studies. Order here is the order on the site.
 
 kind     short line under the title        color    the layer label
 tile     clip used in the gallery          hero     one or more clips that fill the opener, side by side
@@ -9,6 +9,7 @@ frame    (image, broadcast safe areas?, [(x%, y%, name, note)])
 palette  (hex, share of sampled frame area)
 
 A media row is a list of 'file|caption'. 'yt:ID|poster|caption' is a film that plays in place.
+'play:URL|poster|caption' is a live piece that starts in place when clicked. own=True puts a case in the Own work gallery.
 """
 PROJECTS = [
  dict(id='cbs', title='CBS Sports', kind='Broadcast package', color='#4f7cff', tile='cbs/nfl', hero=['cbs/studio'],
@@ -163,4 +164,73 @@ PROJECTS = [
   frame=('verneek/lockup',False,[(52,36,'Mark','A faceted line drawing, with nodes at the vertices like a network.'),(51,82,'Wordmark','A rounded sans set wide under the mark.'),(80,30,'Gradient ground','Violet to black, so the iridescent mark can glow.')]),
   palette=[('#000000',46),('#231E20',19),('#4C518D',13),('#D4CAE5',11),('#AC84CD',10)],
   credits=[('Client','Verneek'),('Michael Leng','Senior brand designer: brand development, asset ideation, direction')]),
+
+ # ---------- my own work ----------
+ dict(id='in-the-picture', own=True, title='In the Picture', kind='Animated short', color='#ff9a3c', tile='picture/surfer', hero=['picture/key'],
+  lede='My first AI-animated short: a raccoon, a lava lamp and a photographer who is never in her own photos. No dialogue, 75 seconds, and a full storybook written and boarded before a single shot was generated.',
+  facts=[('Role','Writer, director, designer'),('Year','2026'),('Runtime','1:15, no dialogue'),('Before any shots','Hand sketches, 20 boards, 6 turnarounds'),('Tools','Kling 4.5, Seedance, GPT Image 2.6, GPT Astra')],
+  reel=[['picture/film|The full film. A print shop in Brooklyn, one group portrait and the one face missing from it. Sound on.']],
+  story=('A short with no dialogue about a photographer who never gets to see her own face in her photos.',
+   'I ran it like a design system: lock the characters, the beats and the timing first, then make every generated shot answer to them.',
+   'A finished film, cut to the timing the storybook set, with the sound carrying the structure.'),
+  stats=[('1:15','Finished film, no dialogue'),('20','Storyboard panels, each with a timecode'),('6','Characters, each with a six-view turnaround')],
+  body=[
+   ('Storyboards','A four-act outline and twenty boards, each with a timecode and one line of action. Eight of them are here.',[['picture/b01|Puddle height','picture/b02|Everybody hold it'],['picture/b03|The missing face','picture/b07|Wrong angle'],['picture/b09|Through the bubble','picture/b14|The negative'],['picture/b16|An invitation','picture/b20|Signed']]),
+   ('Board to frame','The drawn board on the left, the shot it became on the right.',[['picture/board-polish|Board, Polish','picture/polish|Film, Polish'],['picture/board-surfer|Board, The paper surfer','picture/surfer|Film, The paper surfer'],['picture/board-more|Board, More where that came from','picture/ink|Film, More where that came from'],['picture/board-keeper|Board, The keeper','picture/keeper|Film, The keeper']]),
+   ('The cast','Every character went from a hand sketch to a portrait, a six-view turnaround and a performance note written like animation direction.',[['picture/mira|Mira, the photographer. Her eyes move first. Let her fingers loosen around the camera before the smile reaches her mouth.','picture/pip|Pip, the raccoon. His feet stop before his tail does. When he finally holds still, one open paw is all he needs.'],['picture/luma|Luma, the living lamp. Lead with the heels. Let the wax keep moving after the glass has stopped.','picture/poppy|Poppy, the optimist. Lead with her nose when she leans in. Let the ends of her bob swing past her cheeks as she stops.'],['picture/vera|Vera, the skeptic. Hold the jaw still and let one pupil follow the paw. Save her first real smile for the last portrait.','picture/inez|Inez, the printmaker. Play the stamp like a percussion instrument. The tiny printed version of Inez gets the wink.']]),
+   ('Scored by the props','When one stamp becomes a parade of copies, the film leaves 3D for a woodcut sunburst, so the chaos is drawn in the shop’s own medium.',[['picture/linocut|The ink raccoons march across Vera']],
+    [('Shutter','A camera shutter starts the rhythm in the opening portrait.'),('Stamp','Inez’s rubber stamp takes it over when the print reaches her bench.'),('Silence','At the biggest collision the music drops out. A few soft notes return when Pip offers Mira his paw.')]),
+   ('What I’d do differently','A first film shows you where the system leaks. Three things I’m carrying into the next one.',[['picture/title|The opening shot']],
+    [('Lock the characters','Faces drift from shot to shot. Next time every generation carries its character references, not just the hero shots.'),('Land the motive early','Mira’s sadness can read as a ruined photo instead of never being in one. A wall of portraits without her would set it up.'),('Give the ending room','The wax ride runs long and the last beats come fast. Seconds belong where the feeling is.')]),
+  ],
+  frame=('picture/key',False,[(54,58,'Mira, inside','The photographer is framed by the lamp: the only one behind glass.'),(20,72,'Pip','The raccoon leans in from the corner and closes the circle of faces.'),(47,90,'The wax','All the warm light in the frame comes from the lamp.')]),
+  palette=[('#2B1B14',25),('#E88654',22),('#A24E30',17),('#623629',16),('#E2621D',15)],
+  credits=[('Michael Leng','Story, character sketches, storyboards, direction'),('Tools','Kling 4.5, Seedance, GPT Image 2.6, GPT Astra')]),
+
+ dict(id='ask-me-in-ten-years', own=True, title='Ask Me in Ten Years', kind='Novel and world', color='#d8485a', tile='amity/cover', hero=['amity/cover'],
+  lede='Book Two of my Amity Trilogy, a literary fantasy: a sealed island, five divine beasts and a Stonekeeper learning to stop reading ahead. I built the world the way I build a broadcast package: rules first, then every frame from the rules.',
+  facts=[('Role','Author, world designer'),('Years','2025 to 2026'),('Manuscript','About 119,000 words, version 14'),('World','5 civilizations, 5 beasts'),('Chapters','41 plates in three treatments')],
+  reel=['play:https://www.jenseits.xyz/play/island|amity/arena|The island, playable. Tiles reveal as you explore, and the narration is drawn from the manuscript. Keyboard and mouse, best full screen with sound.'],
+  story=('A sealed island, five divine beasts and a Stonekeeper who can see ahead, learning to stop reading ahead. It’s a book about presence over prediction.',
+   'A visual thesis first. Then palettes and materials for each civilization, a color language for power, a scale lineup and three fixed treatments for every chapter.',
+   'The manuscript is at version 14, with the world board open alongside it.'),
+  stats=[('119K','Words in the manuscript'),('5','Divine beasts, ranked by raw power'),('41','Chapter plates, each in three treatments')],
+  body=[
+   ('Four rules, before any art','Every board, beast and chapter plate answers to the same four rules.',[['amity/cover|Cover. Val and Biru on the volcanic shore as the Leviathan and the Dragon meet over the sea.']],
+    [('Power is geological','Fault lines, limestone, light leaking through cracks. Magic reads as pressure in stone, not sparkles.'),('Earth and orbit','Serene looks like the earth. Val looks like the thing the earth orbits: cold stone against warm imperial crimson.'),('Fuller, not louder','Scale is spectacle. The quiet human beat is the image that lands.'),('Every death is a thesis','Final moments are composed as portraits, not carnage.')]),
+   ('An island in a gray inland sea','Sealed by a barrier and chosen to take the ocean away from the Empress. Four zones, each with its own stone and its own color.',[['amity/arena|The arena under the barrier']]),
+   ('Five civilizations','Five answers to the same inequality. Each gets a palette, a material language and a divine beast, so a costume or a wall tells you where you are before anyone speaks.',[['amity/sven|Sven, the ancient oracle','amity/babylonia|Babylonia, the old empire, honest about its hierarchy'],['amity/elysium|Elysium, the promised paradise','amity/valeria|Valeria, the sovereign island, built from wreckage'],['amity/basan|Basan, the steppe, a dead empire’s people on the move','amity/vrael|The beasts gathered behind Vrael in the flooded ruins']]),
+   ('Five beasts, in ink','Each is drawn in fine line and pale wash beside one small human, so the scale does the talking.',[['amity/dragon|The Dragon, a concept given scales','amity/kirin|The Kirin, the judge','amity/guardian|The Guardian. Fighting it is fighting geography.'],['amity/sphinx|The Sphinx, who may pass','amity/leviathan|The Leviathan, Val’s, from the sea']]),
+   ('One beat, three treatments','Every chapter gets one key beat drawn three ways: a 1990s cel still for the dramatic frame, ink and wash for the intimate moment, and painted key art for scale and place.',[['amity/plate-38|Chapter 38, What Falls','amity/plate-end|Epilogue, Ten Years. The wedding, in all three.']]),
+  ],
+  frame=('amity/cover',False,[(20,50,'Val and Biru','Small and dark on the shore, so the storm gets all the scale.'),(33,36,'The barrier','A thin gold arc. Power leaks through cracks. It never sparkles.'),(82,44,'The beasts','Built from the same rock and cloud as the world around them.')]),
+  palette=[('#ECE4D4',55),('#1B1A1C',35),('#8E1424',10)],
+  credits=[('Michael Leng','Author, world design, art direction'),('Series','The Amity Trilogy, Book Two')]),
+
+ dict(id='yuanfen', own=True, title='yuánfèn', kind='Interactive piece', color='#ff6b7a', tile='lab/yuanfen', hero=['lab/yuanfen'],
+  lede='An interactive piece about destined connection: two particle souls, a flow field, and an exchange that can’t be undone.',
+  facts=[('Role','Concept, design, code, sound'),('Year','2025'),('Built with','WebGL, Three.js, Tone.js'),('Version','14.2'),('Status','Live in the browser')],
+  reel=['play:https://www.jenseits.xyz/play/yuanfen|lab/yuanfen-still|Live. Move to bring the two souls together. Sound on.'],
+  story=('缘分 is the sense that some meetings were always going to happen. The piece gives that feeling a body.',
+   'Two 25,000-particle souls on a toroidal flow field, a permanent exchange when they merge, and a score made with FM synthesis.',
+   'Version 14.2, one file you can view the source of, running in the browser.'),
+  stats=[('50,000','Particles, split between two souls'),('1','File, with the shaders written inline')],
+  body=[('Under the hood','What makes it feel like film instead of a demo.',[['lab/yuanfen|Captured from the live piece']],
+    [('The exchange','When the souls merge they trade particles for good. Neither one leaves the same.'),('The score','FM synthesis in Tone.js, played live by what’s happening on screen.'),('The grade','Halation, split toning, lifted shadow density and a contrast pivot, the same steps I’d take on footage.')])],
+  frame=('lab/yuanfen-still',False,[(30,44,'One soul','25,000 particles following a toroidal flow field.'),(78,44,'The other','The same rules, a different temperament.'),(56,48,'The thread','The red line between them is where the trade happens.')]),
+  palette=[('#09050D',43),('#211C26',35),('#5C5661',23)],
+  credits=[('Michael Leng','Concept, design, code, sound'),('Built with','WebGL, Three.js, Tone.js')]),
+
+ dict(id='untitled', own=True, title='Untitled (I–VIII)', kind='Real-time piece', color='#2ed4e1', tile='lab/untitled', hero=['lab/untitled'],
+  lede='A universe that learns how you move, then a black hole takes it apart.',
+  facts=[('Role','Concept, design, code'),('Year','2026'),('Built with','Three.js, GLSL, Tone.js'),('Status','Live in the browser'),('Grade','Matched to yuánfèn')],
+  reel=['play:https://www.jenseits.xyz/play/untitled|lab/untitled-still|Live. It’s watching how you move. Sound on.'],
+  story=('A universe that watches how you move and learns from it, until a black hole arrives.',
+   'An accretion disc and particle systems, gravitational lensing, Doppler beaming and a blackbody color ramp.',
+   'Graded to match yuánfèn, and running in the browser.'),
+  body=[('Under the hood','The physics is there to make the light behave.',[['lab/untitled|Captured from the live piece']],
+    [('Lensing','Light bends around the black hole in screen space, so the stars behind it smear into a ring.'),('Beaming','The side of the disc spinning toward you is brighter and bluer than the side spinning away.'),('Temperature','Color comes from a blackbody ramp, so hotter gas looks hotter.')])],
+  frame=('lab/untitled-still',False,[(50,48,'The core','Everything is falling toward this point.'),(74,40,'The ring','Lensed light, bent around the edge.'),(22,66,'The field','Particles that have learned your movement.')]),
+  palette=[('#0A142B',24),('#2F9AC3',22),('#2068A0',20),('#1B265D',18),('#2ED4E1',15)],
+  credits=[('Michael Leng','Concept, design, code'),('Built with','Three.js, GLSL, Tone.js')]),
 ]

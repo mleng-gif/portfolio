@@ -21,11 +21,11 @@
   }), { rootMargin: '120px 0px' });
   loops.forEach(v => io.observe(v));
 
-  /* Films load YouTube only when asked. */
+  /* Films and live pieces load only when asked. */
   $$('.yt').forEach(b => b.onclick = () => {
     const f = document.createElement('iframe');
-    f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0`;
-    f.title = b.getAttribute('aria-label').replace(/^Play /, ''); f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true;
+    f.src = b.dataset.play || `https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0`;
+    f.title = b.getAttribute('aria-label').replace(/^(Play|Start) /, ''); f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true;
     b.replaceWith(f); f.focus();
   });
 
@@ -34,8 +34,8 @@
   addEventListener('pageshow', () => $$('.tile video, .next-a video').forEach(v => v.style.viewTransitionName = ''));
 
   /* Skim: move a mouse across a clip to scrub it, like a bin of footage. */
-  if (matchMedia('(hover:hover) and (pointer:fine)').matches) $$('.tile .shot, .piece .shot').forEach(s => {
-    const v = $('video', s), line = document.createElement('i'); line.className = 'skim'; s.append(line); let w = null;
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) $$('.tile .shot, .piece .shot, .reelstrip a, .reelstrip div').forEach(s => {
+    const v = $('video', s); if (!v) return; const line = document.createElement('i'); line.className = 'skim'; s.append(line); let w = null;
     const go = () => { if (w !== null && !v.seeking) { const t = w; w = null; v.currentTime = t } };
     v.addEventListener('seeked', go);
     s.addEventListener('pointermove', e => { v.preload = 'auto'; v.pause(); s.classList.add('skimming'); const r = s.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); line.style.transform = `translateX(${f * r.width}px)`; if (v.duration) { w = f * (v.duration - .06); go() } });
@@ -77,7 +77,7 @@
     const x = shown / seg, f = Math.floor(shown * fps + 1e-3), k = Math.round(x), near = Math.abs(x - k) < .3; if (f === lastUi) return; lastUi = f;
     ph.style.transform = `translateX(${shown / dur * 100}%)`; tc.textContent = `${pad(Math.floor(f / fps / 60))}:${pad(Math.floor(f / fps) % 60)}:${pad(f % fps)}`;
     bars.forEach(r => r.forEach(([b, p, q]) => b.classList.toggle('in', x >= p - .02 && x <= q + .02)));
-    if (k !== cur) { cur = k; const s = D.stops[k]; ruler.setAttribute('aria-valuenow', k); ruler.setAttribute('aria-valuetext', k ? `${s.year || (k < N ? 'Freelance' : 'From here')}, ${s.title}` : 'Start'); rows.forEach((r, i) => r.classList.toggle('on', on[i].includes(k))); comp.classList.toggle('lt', s.id === 'cash'); if (!alive) pic.src = `/assets/trip/${s.id}.jpg`; view.classList.toggle('blank', hidden(k) && !alive) }
+    if (k !== cur) { cur = k; const s = D.stops[k]; ruler.setAttribute('aria-valuenow', k); ruler.setAttribute('aria-valuetext', k ? `${cards[k - 1]?.querySelector('.yr')?.textContent}, ${s.title}` : 'Start'); rows.forEach((r, i) => r.classList.toggle('on', on[i].includes(k))); comp.classList.toggle('lt', s.id === 'cash'); if (!alive) pic.src = `/assets/trip/${s.id}.jpg`; view.classList.toggle('blank', hidden(k) && !alive) }
     const c = near && k > 0 ? k : -1; if (c !== card) { card = c; cards.forEach(l => l.classList.toggle('on', +l.dataset.k === c)) }
     cue.classList.toggle('off', x > .06 || mode !== 'scroll');
     const g = x > .07; if (g !== go) { go = g; comp.classList.toggle('go', g) }

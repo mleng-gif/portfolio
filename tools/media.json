@@ -496,6 +496,69 @@
 "audio": false,
 "kb": 132
 },
+"picture/film": {
+"w": 1280,
+"h": 720,
+"d": 75.01,
+"audio": true,
+"kb": 13058
+},
+"picture/polish": {
+"w": 960,
+"h": 540,
+"d": 1.33,
+"audio": false,
+"kb": 176
+},
+"picture/surfer": {
+"w": 960,
+"h": 540,
+"d": 4.0,
+"audio": false,
+"kb": 1119
+},
+"picture/ink": {
+"w": 960,
+"h": 540,
+"d": 2.08,
+"audio": false,
+"kb": 760
+},
+"picture/keeper": {
+"w": 960,
+"h": 540,
+"d": 1.21,
+"audio": false,
+"kb": 212
+},
+"lab/yuanfen": {
+"w": 960,
+"h": 540,
+"d": 12.0,
+"audio": false,
+"kb": 1326
+},
+"lab/untitled": {
+"w": 720,
+"h": 406,
+"d": 6.0,
+"audio": false,
+"kb": 2268
+},
+"cbs/turkey": {
+"w": 534,
+"h": 300,
+"d": 1.2,
+"audio": false,
+"kb": 96
+},
+"archive/ion": {
+"w": 450,
+"h": 300,
+"d": 0.9,
+"audio": false,
+"kb": 25
+},
 "cbs/studio": {
 "w": 1600,
 "h": 900,
@@ -670,5 +733,200 @@
 "w": 1280,
 "h": 720,
 "kb": 77
+},
+"picture/key": {
+"w": 1600,
+"h": 900,
+"kb": 187
+},
+"picture/title": {
+"w": 1600,
+"h": 900,
+"kb": 96
+},
+"picture/b01": {
+"w": 836,
+"h": 470,
+"kb": 136
+},
+"picture/b02": {
+"w": 836,
+"h": 470,
+"kb": 94
+},
+"picture/b03": {
+"w": 836,
+"h": 470,
+"kb": 80
+},
+"picture/b07": {
+"w": 836,
+"h": 470,
+"kb": 76
+},
+"picture/b09": {
+"w": 836,
+"h": 470,
+"kb": 71
+},
+"picture/b14": {
+"w": 836,
+"h": 470,
+"kb": 141
+},
+"picture/b16": {
+"w": 836,
+"h": 470,
+"kb": 102
+},
+"picture/b20": {
+"w": 836,
+"h": 470,
+"kb": 96
+},
+"picture/board-polish": {
+"w": 836,
+"h": 470,
+"kb": 98
+},
+"picture/board-surfer": {
+"w": 836,
+"h": 470,
+"kb": 95
+},
+"picture/board-more": {
+"w": 836,
+"h": 470,
+"kb": 128
+},
+"picture/board-keeper": {
+"w": 836,
+"h": 470,
+"kb": 127
+},
+"picture/linocut": {
+"w": 1600,
+"h": 900,
+"kb": 154
+},
+"picture/mira": {
+"w": 1400,
+"h": 933,
+"kb": 43
+},
+"picture/pip": {
+"w": 1400,
+"h": 933,
+"kb": 101
+},
+"picture/luma": {
+"w": 1400,
+"h": 933,
+"kb": 48
+},
+"picture/poppy": {
+"w": 1400,
+"h": 933,
+"kb": 46
+},
+"picture/vera": {
+"w": 1400,
+"h": 933,
+"kb": 38
+},
+"picture/inez": {
+"w": 1400,
+"h": 933,
+"kb": 53
+},
+"amity/cover": {
+"w": 1600,
+"h": 905,
+"kb": 247
+},
+"amity/arena": {
+"w": 1344,
+"h": 752,
+"kb": 115
+},
+"amity/sven": {
+"w": 1344,
+"h": 752,
+"kb": 144
+},
+"amity/babylonia": {
+"w": 1344,
+"h": 752,
+"kb": 175
+},
+"amity/elysium": {
+"w": 1344,
+"h": 752,
+"kb": 196
+},
+"amity/valeria": {
+"w": 1344,
+"h": 752,
+"kb": 160
+},
+"amity/basan": {
+"w": 1344,
+"h": 752,
+"kb": 177
+},
+"amity/dragon": {
+"w": 688,
+"h": 1024,
+"kb": 92
+},
+"amity/kirin": {
+"w": 688,
+"h": 1024,
+"kb": 81
+},
+"amity/guardian": {
+"w": 688,
+"h": 1024,
+"kb": 47
+},
+"amity/sphinx": {
+"w": 688,
+"h": 1024,
+"kb": 92
+},
+"amity/leviathan": {
+"w": 688,
+"h": 1024,
+"kb": 97
+},
+"amity/vrael": {
+"w": 1344,
+"h": 752,
+"kb": 111
+},
+"amity/plate-38": {
+"w": 1380,
+"h": 956,
+"kb": 115
+},
+"amity/plate-end": {
+"w": 1380,
+"h": 956,
+"kb": 213
+},
+"lab/yuanfen-still": {
+"w": 1200,
+"h": 750,
+"kb": 28
+},
+"lab/untitled-still": {
+"w": 560,
+"h": 350,
+"kb": 74
+},
+"lab/spacetype": {
+"w": 1600,
+"h": 859,
+"kb": 28
 }
 }

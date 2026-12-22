@@ -2,24 +2,10 @@
    bg: horizon, zenith, glow, accent, path ink. via: where the camera goes next. build() returns a function called every frame with
    p, the distance from this stop (-1 at the one before, 0 here, 1 at the next). */
 import * as T from 'three';
-import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import GLYPHS from './glyphs.json';
 import { FOG, NOISE, rng, smooth, clamp, mix } from './engine.js';
-
-const TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z);
-const WV = `varying vec2 v;varying vec3 w;void main(){v=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`;
-const add = (K, geo, mat, at, rot) => { const m = new T.Mesh(geo, mat); if (at) m.position.set(...at); if (rot) m.rotation.set(...rot); K.group.add(m); return m };
-const inst = (geo, n, attrs) => { const g = new T.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); for (const k in attrs) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(attrs[k][1]), attrs[k][0])); g.instanceCount = n; return g };
-const paint = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t };
-/* Solids wind one way, holes the other. Overlapping strokes stay separate solids, which is what the lettering needs. */
-const shapes = d => new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths.flatMap(p => {
-  const C = p.subPaths.map(c => { const pts = c.getPoints(10), s = new T.Shape(); s.curves = c.curves; s.currentPoint = c.currentPoint; return { s, pts, a: T.ShapeUtils.area(pts) } }).filter(c => Math.abs(c.a) > 1), big = C.reduce((m, c) => Math.abs(c.a) > Math.abs(m.a) ? c : m), S = C.filter(c => c.a * big.a > 0), inside = (q, P) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > q.y) !== (P[j].y > q.y) && q.x < (P[j].x - P[i].x) * (q.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) r = !r; return r };
-  C.filter(c => c.a * big.a < 0).forEach(h => { const o = S.filter(c => inside(h.pts[0], c.pts)).sort((x, y) => Math.abs(x.a) - Math.abs(y.a))[0]; o?.s.holes.push(h.s) }); return S.map(c => c.s);
-});
-const std = o => new T.MeshPhysicalMaterial({ roughness: .3, metalness: .1, clearcoat: .6, clearcoatRoughness: .2, ...o });
-/* light shaft */
-const beam = (K, at, rot, len, r, col, o = .16) => { const g = new T.CylinderGeometry(.15, r, len, 20, 1, true); g.translate(0, -len / 2, 0); return add(K, g, K.shader({ uniforms: { c: { value: new T.Color(col) }, o: { value: o } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: `varying vec2 v;varying vec3 w,n;void main(){v=uv;vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*q;}`, fragmentShader: `${FOG}uniform vec3 c;uniform float o;varying vec2 v;varying vec3 w,n;void main(){float e=abs(dot(normalize(n),normalize(cameraPosition-w)));gl_FragColor=vec4(c*o*pow(max(v.y,1e-3),1.7)*pow(max(e,1e-3),1.6)*clear(w)*smoothstep(1.,8.,distance(w,cameraPosition)),1.);}` }), at, rot) };
+import { TAU, V, WV, add, inst, paint, std, shapes, beam, mirror, phone, toCreasedNormals } from './props.js';
+import { OWN } from './own.js';
 
 export const WORLDS = {
   /* ---------- the lettering, drawn, extruded, then flown through ---------- */
@@ -51,11 +37,11 @@ export const WORLDS = {
   /* ---------- a letter as the type designer sees it, then through the bowl of the g ---------- */
   parsons: {
     bg: ['#8d0a17', '#2b0208', '#ff3a2c', '#ffffff', '#ffffff'], fog: .0115, focus: 14, bloom: .22, via: [[0, 0, -14], [0, 0, -34], [-2, 1, -56]], turn: -.38, next: [5, 1, -26],
-    build(K) {
+    build(K, st) {
       const G = GLYPHS.g, k = .0165, on = [], hd = [], ends = []; let q = [0, 0], first = q;
       for (const [o, a] of G.ops) { if (o === 'moveTo') { q = first = a[0]; on.push(q) } else if (o === 'lineTo') { q = a[0]; on.push(q) } else if (o === 'curveTo' || o === 'qCurveTo') { const e = a.at(-1), c = a.slice(0, -1); hd.push(q, c[0], e, c.at(-1)); ends.push(c[0], c.at(-1)); q = e; on.push(q) } }
       const sh = shapes(G.d), box = new T.Box2().setFromPoints(sh.flatMap(s => s.getPoints(12))), holes = sh.flatMap(s => s.holes).map(h => new T.Box2().setFromPoints(h.getPoints(12))).sort((a, b) => b.max.y - a.max.y), c = (holes[0] || box).getCenter(new T.Vector2());
-      const at = ([x, y], z = 0) => V((x - c.x) * k, (y - c.y) * k, z), root = new T.Group(); root.position.set(0, .2, -14); K.group.add(root);
+      st.gY = v => (v - c.y) * k + .2; const at = ([x, y], z = 0) => V((x - c.x) * k, (y - c.y) * k, z), root = new T.Group(); root.position.set(0, .2, -14); K.group.add(root);
       const line = (o, col = '#fff') => K.shader({ uniforms: { o: { value: o }, c: { value: new T.Color(col) } }, transparent: true, depthWrite: false, vertexShader: `varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`, fragmentShader: `${FOG}uniform float o;uniform vec3 c;varying vec3 w;void main(){gl_FragColor=vec4(c*1.2,o*clear(w)*smoothstep(1.,5.,distance(w,cameraPosition)));}` });
       const outline = new T.BufferGeometry().setFromPoints(sh.flatMap(s => [s, ...s.holes]).flatMap(h => { const a = h.getPoints(14); return a.flatMap((p, i) => [p, a[(i + 1) % a.length]]) }).map(p => at([p.x, p.y])));
       const onion = Array.from({ length: 15 }, (_, i) => { const l = new T.LineSegments(outline, line(i ? .5 * (1 - i / 16) : 1)); l.position.z = -i * 2.3; root.add(l); return l });
@@ -119,9 +105,7 @@ export const WORLDS = {
     bg: ['#06181d', '#010405', '#1f8a9c', '#9fe9f5', '#c8f4fb'], fog: .0095, focus: 21, bloom: .34, via: [[-7.5, .2, -9], [-15, .4, -26], [-8, 0, -48], [0, 0, -66], [2, 0, -84]], turn: -.3, next: [4, 2, -20],
     build(K) {
       const h = K.D.stops[K.k].href; const a = K.panel('max/wall', 33, { at: [3.6, 3.6, -23.5], rot: [0, -.1, 0], bend: .0032, color: '#9fe9f5', video: 1, gain: 1.35, href: h });
-      const b = a.clone(); b.material = a.material.clone(); b.material.uniforms = { ...a.material.uniforms, uG: { value: .16 }, uR: { value: new T.Vector4(0, 1, 1, -1) } }; b.raycast = () => { }; b.position.y = 3.6 - 33 / 2.667 - .5; K.group.add(b);
-      const who = paint(256, 512, (g, w, H) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 48, 34, 0, 7); g.fill(); g.beginPath(); g.roundRect(80, 92, 96, 200, 40); g.fill(); g.fillRect(88, 260, 34, 240); g.fillRect(134, 260, 34, 240) }), sm = K.shader({ uniforms: { t: { value: who } }, transparent: true, vertexShader: WV, fragmentShader: `${FOG}varying vec2 v;varying vec3 w;uniform sampler2D t;void main(){float a=texture2D(t,v).a;if(a<.5)discard;float e=a-texture2D(t,v+vec2(-.018,.006)).a;gl_FragColor=vec4(vec3(.004,.012,.014)+vec3(.3,.8,.9)*max(e,0.)*.7,1.);}` });
-      [[-3.2, 1], [-.6, .74], [7.6, 1.02], [13, .96]].forEach(([x, s], i) => add(K, new T.PlaneGeometry(3.55 * s, 7.1 * s), sm, [x, -2.95 + 3.55 * s, -20.6 + (i % 2)]));
+      mirror(K, a, -2.95, .3);
       const n = K.small ? 5000 : 15000, r = rng(9), p0 = [], p1 = [], c = []; for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), th = i * 2.39996; p1.push(Math.cos(th) * q * 11, y * 11, Math.sin(th) * q * 11); p0.push((r() - .5) * 60, (r() - .5) * 26, (r() - .5) * 8 + 14); c.push(r()) }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p1, 3)); g.setAttribute('q', new T.Float32BufferAttribute(p0, 3)); g.setAttribute('b', new T.Float32BufferAttribute(c, 1)); const u = { k: { value: 0 } };
       const globe = new T.Points(g, K.shader({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `${NOISE}attribute vec3 q;attribute float b;uniform float k,uTime;varying float a;varying vec3 w;void main(){float e=clamp(k*1.7-b*.7,0.,1.);e=e*e*(3.-2.*e);float t=uTime*.12;vec3 s=position;float land=smoothstep(.46,.54,fbm(normalize(s)*1.8+1.7));s.xz=mat2(cos(t),sin(t),-sin(t),cos(t))*s.xz;vec3 p=mix(q,s,e);p+=sin(uTime*.7+b*50.)*.1;vec4 m=modelMatrix*vec4(p,1.);w=m.xyz;a=mix(.6,.14+land*1.1,e);vec4 v=viewMatrix*m;gl_PointSize=clamp(95./-v.z,1.3,9.);gl_Position=projectionMatrix*v;}`, fragmentShader: `${FOG}varying float a;varying vec3 w;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.42,.92,1.)*a*smoothstep(.5,.1,d)*clear(w)*1.5,1.);}` })); globe.position.set(-1, 0, -62); globe.frustumCulled = false; K.group.add(globe);
@@ -132,9 +116,9 @@ export const WORLDS = {
 
   /* ---------- the channel's ring system as a tunnel ---------- */
   fubo: {
-    bg: ['#b02a0c', '#3c0719', '#ff8a1f', '#ffe27a', '#fff3cf'], fog: .0125, focus: 13, bloom: .26, thr: .95, via: [[-2.6, 0, -13], [0, 0, -30], [0, 0, -56], [0, -1, -76]], turn: .34, next: [-6, -2, -24],
+    bg: ['#b02a0c', '#3c0719', '#ff8a1f', '#ffe27a', '#fff3cf'], fog: .0125, focus: 13, bloom: .3, thr: 1.05, via: [[-2.6, 0, -13], [0, 0, -30], [0, 0, -56], [0, -1, -76]], turn: .34, next: [-6, -2, -24],
     build(K) {
-      const cols = ['#ff5a1f', '#ffb21f', '#e8175d', '#ffe27a', '#8f1240', '#ff8a5a'], rs = []; for (let i = 0; i < 24; i++) { const R0 = 7.6 + (i % 4) * 1.15, th = .55 + (i % 3) * .75, len = TAU * (i % 5 === 0 ? 1 : .42 + (i % 4) * .15); const m = add(K, new T.RingGeometry(R0, R0 + th, 90, 1, 0, len), K.shader({ side: T.DoubleSide, uniforms: { c: { value: new T.Color(cols[i % 6]) } }, vertexShader: WV, fragmentShader: `${FOG}uniform vec3 c;varying vec2 v;varying vec3 w;void main(){gl_FragColor=vec4(haze(c*1.15,w),1.);}` }), [0, .6, -7 - i * 3.1]); rs.push([m, (i % 2 ? 1 : -1) * (.12 + (i % 5) * .05), i]) }
+      const band = (a, b, l, d) => { const s = new T.Shape(); s.absarc(0, 0, b, 0, l, false); if (l < TAU - .01) { s.absarc(0, 0, a, l, 0, true) } else { const h = new T.Path(); h.absarc(0, 0, a, 0, TAU, true); s.holes.push(h) } return new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: .05, bevelSize: .05, bevelSegments: 2, curveSegments: 40 }) }; const cols = ['#ff5a1f', '#ffb21f', '#e8175d', '#ffe27a', '#8f1240', '#ff8a5a'], rs = []; for (let i = 0; i < 24; i++) { const R0 = 7.6 + (i % 4) * 1.15, th = .55 + (i % 3) * .75, len = TAU * (i % 5 === 0 ? 1 : .42 + (i % 4) * .15); const m = add(K, band(R0, R0 + th, len, .5 + (i % 3) * .35), std({ color: cols[i % 6], roughness: .32, emissive: cols[i % 6], emissiveIntensity: .32, side: T.DoubleSide }), [0, .6, -7 - i * 3.1]); rs.push([m, (i % 2 ? 1 : -1) * (.12 + (i % 5) * .05), i]) }
       for (let i = 0; i < 9; i++) add(K, new T.TorusGeometry(9.4, .05, 8, 100), new T.MeshBasicMaterial({ color: new T.Color('#ffe9b8').multiplyScalar(1.6) }), [0, .6, -10 - i * 8]);
       const h = K.D.stops[K.k].href; K.panel('fubo/channel', 9, { at: [3, 1.7, -13], rot: [0, -.14, 0], color: '#fff3cf', href: h, bend: .01 });
       [['fubo/slate', 7.4, [-5, 1.6, -26], .5, 1], ['fubo/night-open', 7.4, [5, 1, -36], -.5, 1], ['fubo/mancave', 7.4, [-5, .8, -45], .5], ['fubo/football', 7.4, [5, 1.4, -54], -.5], ['fubo/type-ring', 5, [-4.6, 1, -64], .5]].forEach(([n, w, at, y, v]) => K.panel(n, w, { at, rot: [0, y, 0], color: '#fff3cf', video: v, href: h }));
@@ -166,7 +150,7 @@ export const WORLDS = {
       const wall = new T.Mesh(inst(new T.PlaneGeometry(2.5, 4.44), n, { b: [4, a] }), K.shader({ side: T.DoubleSide, uniforms: { t: { value: at } }, vertexShader: `attribute vec4 b;uniform float uTime;varying vec2 v;varying vec3 w;varying float f;void main(){float an=(b.x-6.5)*.115,R=27.;float fl=smoothstep(0.,1.,sin(uTime*.55-b.x*.42-b.y*.3)*4.-3.)*3.14159;vec3 p=position;p.xz=mat2(cos(fl),-sin(fl),sin(fl),cos(fl))*p.xz;vec3 q=vec3(p.x,p.y+(b.y-2.6)*4.9,p.z);float c=cos(an),s=sin(an);vec3 o=vec3(q.x*c+sin(an)*(R-q.z),q.y,-(R-q.z)*c+q.x*s);v=vec2((uv.x+b.z)/6.,uv.y);f=cos(fl);vec4 m=modelMatrix*vec4(o,1.);w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}`, fragmentShader: `${FOG}uniform sampler2D t;varying vec2 v;varying vec3 w;varying float f;void main(){vec3 c=f>0.?lin(texture2D(t,v).rgb):vec3(0.,.7,.1);gl_FragColor=vec4(haze(c,w),1.);}` })); wall.position.set(1, 0, -8); wall.frustumCulled = false; K.group.add(wall);
       const pts = [[-26, 7, -20], [-13, -1.2, -17], [-4, 6.4, -20], [7, 8, -17], [13, 1.5, -15], [4.5, -2.4, -11.5], [-5, 1, -14], [-7, 7.5, -26], [6, 5, -34], [10, -2, -42], [-6, -2.4, -46], [-14, 5, -54], [4, 7, -66]].map(p => V(...p)), tg = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 420, .17, 10);
       add(K, tg, K.shader({ vertexShader: WV, fragmentShader: `${FOG}varying vec2 v;varying vec3 w;void main(){float x=fract(v.x*2.6-uTime*.11);vec3 c=x<.16?vec3(0.,.68,.09):x<.26?vec3(1.):vec3(.008);gl_FragColor=vec4(haze(c,w),1.);}` }));
-      const h = K.D.stops[K.k].href; [['cash/card', 4.7, [2.6, 1.3, -12], -.08], ['cash/bitcoin', 4, [7.3, 1.1, -14], -.3], ['cash/boost', 4, [-3.4, 2.7, -20], .2]].forEach(([n, w, at, y]) => K.panel(n, w, { at, rot: [0, y, 0], color: '#101010', video: 1, href: h })); K.panel('cash/invest', 9, { at: [7.5, 2, -46], rot: [0, -.5, 0], color: '#101010', href: h });
+      const h = K.D.stops[K.k].href; [['cash/card', 4.2, [2.6, 1.2, -12], -.12, '#0c0c0c'], ['cash/bitcoin', 3.7, [7.6, 1.1, -14], -.4, '#f4f4f0'], ['cash/boost', 3.8, [-3.6, 2.7, -20], .28, '#00b83e']].forEach(([n, w, at, y, c]) => phone(K, n, w, { at, rot: [0, y, 0], color: '#101010', video: 1, href: h, body: c })); K.panel('cash/invest', 9, { at: [7.5, 2, -46], rot: [0, -.5, 0], color: '#101010', href: h });
     }
   },
 
@@ -205,7 +189,8 @@ export const WORLDS = {
       const hs = Array.from({ length: 44 }, () => 1 + r() ** 2 * 7), c = hs.flatMap((h, i) => [i % 2 ? 1 : -1, Math.floor(i / 2), h, r()]);
       const bars = new T.Mesh(inst(new T.BoxGeometry(1.5, 1, 1.5).translate(0, .5, 0), 44, { b: [4, c] }), K.shader({ vertexShader: `attribute vec4 b;uniform float uTime;varying vec3 w,n;varying float y;void main(){float h=b.z*(.82+.18*sin(uTime*.9+b.w*20.));vec3 p=position;y=p.y;p.y*=h;p+=vec3(b.x*(9.4+mod(b.y,3.)*2.6),0.,-6.-b.y*3.);n=normal;vec4 q=modelMatrix*vec4(p,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`, fragmentShader: `${FOG}varying vec3 w,n;varying float y;void main(){float t=step(.5,n.y);vec3 c=mix(vec3(.006,.02,.11),vec3(.03,.13,.7),y*y*y)*(.65+.5*abs(n.z));c=mix(c,vec3(.55,.8,1.)*1.3,t);gl_FragColor=vec4(haze(c,w),1.);}` })); bars.position.y = -4.4; bars.frustumCulled = false; K.group.add(bars);
       const h = K.D.stops[K.k].href; K.panel('public/keynote', 10.2, { at: [3.1, 1.9, -14.5], rot: [0, -.1, 0], color: '#9cc6ff', video: 1, href: h });
-      [['public/frame-prompt', 9, [-7.6, 2.4, -29], .5], ['public/assets-spot', 9, [8, 2.4, -38], -.5, 1], ['public/ad-1', 4.4, [-6, 2.4, -46], .5], ['public/ad-3', 4.4, [6, 2.6, -55], -.5], ['public/swarms', 9, [-8, 3, -62], .5, 1]].forEach(([n, w, at, y, v]) => K.panel(n, w, { at, rot: [0, y, 0], color: '#9cc6ff', video: v, href: h }));
+      [['public/frame-prompt', 9, [-7.6, 2.4, -29], .5], ['public/assets-spot', 9, [8, 2.4, -38], -.5, 1], ['public/swarms', 9, [-8, 3, -62], .5, 1]].forEach(([n, w, at, y, v]) => K.panel(n, w, { at, rot: [0, y, 0], color: '#9cc6ff', video: v, href: h }));
+      [['public/ad-1', [-6.4, 2.2, -46], .5], ['public/ad-3', [6.4, 2.4, -54], -.5], ['public/ad-2', [-10.6, 1, -24], .55]].forEach(([n, at, y], i) => phone(K, n, 3.6, { at, rot: [0, y, 0], color: '#9cc6ff', video: i < 2, href: h, body: '#0a1230' }));
     }
   },
 
@@ -221,7 +206,7 @@ export const WORLDS = {
 
   /* ---------- keyframes that aren't filled in yet ---------- */
   next: {
-    bg: ['#122650', '#03060f', '#ff9a5a', '#ffffff', '#ffffff'], fog: .0085, focus: 19, bloom: .4, via: [[0, 2, -40], [0, 8, -90], [0, 22, -170]],
+    from: -.4, bg: ['#142c63', '#03060f', '#e07a42', '#ffffff', '#ffffff'], fog: .0085, focus: 19, bloom: .4, via: [[0, 2, -40], [0, 8, -90], [0, 22, -170]],
     build(K) {
       K.panel('reel', 15.5, { from: 2.3, ar: 16 / 9, at: [4.4, 3, -19.5], rot: [0, -.12, 0], bend: .004, color: '#ffffff', video: 1, poster: '/assets/reel-poster.jpg', gain: 1.15 });
       const V0 = []; for (let i = 0; i < 10; i++) { const m = K.panel('trip/vibe', 5.4, { ar: 1.6, color: '#ffffff', href: K.D.stops[K.k].href }); K.clips.at(-1).u.uR.value.set((i % 5) / 5, i < 5 ? .5 : 0, .2, .5); V0.push(m) }
@@ -229,4 +214,5 @@ export const WORLDS = {
       return (p, t) => { V0.forEach((m, i) => { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2); m.position.set(s * (13.5 + k * 1.6) + (s > 0 ? 6 : -1), 1 + Math.sin(k * 2.1 + (s > 0 ? 1 : 0)) * 4.4 + Math.sin(t * .5 + i) * .25, -17 - k * 8); m.rotation.y = -s * .55 }); ks.forEach((l, i) => { l.rotation.z = t * .4 + i; l.scale.y = (1 + i * .35) * (1 + .06 * Math.sin(t * 2 - i)) }) };
     }
   },
+  ...OWN,
 };

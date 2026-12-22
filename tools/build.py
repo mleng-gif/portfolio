@@ -20,6 +20,10 @@ def film(it):
     yid, poster, cap = it[3:].split('|'); m = M[poster]
     return f'<figure class="film"><button type="button" class="yt" data-yt="{yid}" aria-label="Play {E(cap)}"><img src="/assets/{poster}.webp" width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy"><span class="yt-play">{PP}</span></button><figcaption>{E(cap)}</figcaption></figure>'
 
+def live(it):
+    url, poster, cap = it[5:].split('|'); m = M[poster]
+    return f'<figure class="film live"><button type="button" class="yt" data-play="{url}" aria-label="Start {E(cap.split(".")[0])}"><img src="/assets/{poster}.webp" width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy"><span class="yt-play">{PP}</span></button><figcaption>{E(cap)} <a href="{url}">Open it full screen</a></figcaption></figure>'
+
 def row(items):
     its = [i.split('|') for i in items]; tot = sum(ar(i[0]) for i in its); out = ''
     for n, c, *flag in its:
@@ -30,7 +34,7 @@ def row(items):
 def rows_(rows):
     films = [r for r in rows if isinstance(r, str)]
     if len(films) > 1: return ''.join(row(r) for r in rows if not isinstance(r, str)) + '<div class="films">' + ''.join(map(film, films)) + '</div>'
-    return ''.join(film(r) if isinstance(r, str) else row(r) for r in rows)
+    return ''.join((live(r) if r.startswith('play:') else film(r)) if isinstance(r, str) else row(r) for r in rows)
 still = lambda n: f'/assets/{n}.jpg' if 'd' in M[n] else f'/assets/{n}.webp'
 
 def page(path, title, desc, body, og, cls='', extra=''):
@@ -86,17 +90,25 @@ def home():
         bar = ''.join(f'<div class="bar" style="left:{a / last * 100:.3f}%;width:{(b - a) / last * 100:.3f}%">' + ''.join(f'<i style="left:{(x - a) / (b - a) * 100:.2f}%"></i>' for x in keys + [s for s in on if a < s < b and s not in keys]) + '</div>' for a, b in bars)
         label = f'<a href="{href}">{E(name)}</a>' if href else f'<span>{E(name)}</span>'
         rows += f'<li class="layer" data-on="{" ".join(map(str, on))}" style="--c:{col};--k:{k}"><button type="button" class="chip" aria-pressed="true" aria-label="Show {E(name)}" title="Show or hide this layer"></button><div class="lname">{label}<small>{E(kind)}</small></div><div class="lane">{bar}</div></li>\n'
-    stops = ''.join(f'<li data-k="{k}" style="--c:{c}"><p class="yr">{E(y or ("Freelance" if k < last else "From here"))}</p><h2>{E(t)}</h2><p>{E(l)}</p>' + (f'<a class="btn" href="{h}">{E(a)}</a>' if h else '') + '</li>' for k, (i, y, t, l, a, h, c) in enumerate(STOPS) if k)
+    stops = ''.join(f'<li data-k="{k}" style="--c:{c}"><p class="yr">{E(y or {'careerbuilder':'Freelance','public':'2025 to 2026','amity':'2025 to 2026','picture':'2026','untitled':'2026','next':'From here'}[i])}</p><h2>{E(t)}</h2><p>{E(l)}</p>' + (f'<a class="btn" href="{h}">{E(a)}</a>' if h else '') + '</li>' for k, (i, y, t, l, a, h, c) in enumerate(STOPS) if k)
     chips = ''.join(f'<button type="button" data-fx="{i}" aria-pressed="false">{t}</button>' for i, t in [('split', 'Split'), ('glow', 'Glow'), ('echo', 'Echo'), ('mosaic', 'Mosaic'), ('kaleido', 'Kaleido'), ('tube', 'Tube')])
     ticks = ''.join(f'<span style="left:{k / last * 100:.3f}%"{" class=end" if k == last else ""}>{E(y.replace("Mid-", ""))}</span>' for k, (i, y, *_) in enumerate(STOPS) if y)
-    gal = ''
-    for r in GALLERY:
-        gal += f'<div class="row g{len(r)}" style="--tot:{sum(ar(BY[i]["tile"]) for i in r):.3f}">'
-        for i in r:
-            p = BY[i]; a = ar(p['tile'])
-            gal += f'<a class="tile {"port" if a < 1 else "land"}" style="--ar:{a:.4f};--c:{p["color"]}" href="/work/{i}/"><div class="shot">{media(p["tile"], p["title"] + ", " + p["kind"].lower())}</div><h3>{E(p["title"])}</h3><p>{E(p["kind"])}</p></a>'
-        gal += '</div>\n'
-    vibe = ''.join(f'<a class="piece" href="{u}"><div class="shot"><video data-loop src="/vibe-coded/vid/{v}.mp4" poster="/vibe-coded/img/{v}.jpg" width="896" height="560" muted loop playsinline preload="none" aria-label="{E(t)}"></video></div><h3>{E(t)}</h3><p>{E(d)}</p></a>' for v, t, d, u in VIBE)
+    def gallery(rows):
+        out = ''
+        for r in rows:
+            out += f'<div class="row g{len(r)}" style="--tot:{sum(ar(BY[i]["tile"]) for i in r):.3f}">'
+            for i in r:
+                p = BY[i]; a = ar(p['tile'])
+                out += f'<a class="tile {"port" if a < 1 else "land"}" style="--ar:{a:.4f};--c:{p["color"]}" href="/work/{i}/"><div class="shot">{media(p["tile"], p["title"] + ", " + p["kind"].lower())}</div><h3>{E(p["title"])}</h3><p>{E(p["kind"])}</p></a>'
+            out += '</div>\n'
+        return out
+    gal, own = gallery(GALLERY), gallery(OWN)
+    loops = ''.join(f'<li>{f"<a href={chr(34)}{h}{chr(34)}>" if h else "<div>"}{media(n, c)}<span>{E(c)}</span>{"</a>" if h else "</div>"}</li>' for n, c, h in LOOPS)
+    def piece(v):
+        k, n = v.split(':')
+        return f'<video data-loop src="/vibe-coded/vid/{n}.mp4" poster="/vibe-coded/img/{n}.jpg" width="896" height="560" muted loop playsinline preload="none"></video>' if k == 'vid' else f'<img src="/assets/{n}.webp" width="{M[n]["w"]}" height="{M[n]["h"]}" alt="" loading="lazy">'
+    vibe = ''.join(f'<a class="piece" href="{u}"><div class="shot">{piece(v)}</div><h3>{E(t)}</h3><p>{E(d)}</p></a>' for v, t, d, u in VIBE)
+    clients = ''.join(f'<li>{E(c)}</li>' for c in CLIENTS); steps = ''.join(f'<li><h3>{E(a)}</h3><p>{E(b)}</p></li>' for a, b in STEPS)
     rec = ''.join(f'<tr><td>{E(a)}</td><th scope="row">{"<button type=button id=emmy>" + E(b) + "</button>" if b == "Sports Emmy" else E(b)}</th><td>{E(c)}</td></tr>' for a, b, c in RECORD)
     body = f'''<section class="trip" id="reel" data-engine="{ver("assets/journey.js")}" aria-label="A path through my career" style="--n:{last}"><div class="comp" id="comp">
 <div class="viewer" id="viewer"><img class="still" id="still" src="/assets/trip/start.jpg" width="1600" height="900" alt=""><canvas id="gl" aria-hidden="true"></canvas>
@@ -118,10 +130,14 @@ def home():
 </div></section>
 <section class="work" id="work"><div class="head"><h2>Work</h2><p>Every piece is shown in the shape it was made for, from phone screens to a 40-foot wall.</p></div>
 {gal}</section>
+<section class="loops" id="archive"><div class="head"><h2>From the archive</h2><p>Loops off the broadcast reel, built for CBS Sports, plus one for Infor. Move across a clip to scrub it.</p></div><ul class="reelstrip" tabindex="0" aria-label="Archive loops">{loops}</ul></section>
+<section class="work own" id="own"><div class="head"><h2>My own work</h2><p>A film, a novel and two pieces that run live in the browser. This is where I try things first.</p></div>
+{own}</section>
 <section class="vibe" id="vibe"><div class="head"><h2>Vibe-coded</h2><p>Pieces I design and direct, then build with AI. They all run live in the browser.</p></div>
-<div class="pieces">{vibe}</div><p class="more"><a class="btn" href="/vibe-coded/">See all eleven</a></p></section>
+<div class="pieces">{vibe}</div><p class="more"><a class="btn" href="/vibe-coded/">Open the vibe-coded page</a></p></section>
 <section class="about" id="about"><h2>About</h2><div class="prose">{''.join(f'<p>{E(x)}</p>' for x in ABOUT)}</div>
 <table><caption class="vh">Experience, recognition and education</caption><tbody>{rec}</tbody></table></section>
+<section class="ways"><h2>How I work</h2><ol class="flow">{steps}</ol><h2>Seen on and made for</h2><ul class="clients">{clients}</ul></section>
 <section class="contact" id="contact"><h2>Contact</h2><p>{E(CONTACT)}</p><p class="mail"><!--contact--><a class="btn solid" href="{LINKS['linkedin']}">Message me on LinkedIn</a><!--/contact--></p></section>
 <script type="application/json" id="edl">{json.dumps(trip(), ensure_ascii=False, separators=(',', ':'))}</script>'''
     ld = json.dumps({'@context': 'https://schema.org', '@type': 'Person', 'name': 'Michael Leng', 'jobTitle': 'Senior Designer', 'url': SITE, 'worksFor': {'@type': 'Organization', 'name': 'Yahoo Finance'}, 'award': 'Sports Emmy 2016, Best Technical Team', 'sameAs': [LINKS['linkedin'], LINKS['vimeo'], LINKS['studio']]})

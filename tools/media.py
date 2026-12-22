@@ -39,8 +39,13 @@ CLIPS.update({
  'public/monologue-v':('j:0304e5',.92,{'audio':1}), 'public/monologue-s':('j:d46ba6',.92,{'audio':1}),
  'cash/btc101-y2':('j:3618e0',.6,{}), 'verneek/mark-green':('j:bc5035',.6,{}),
 })
+CLIPS.update({
+ 'picture/film':('j:b8bb91',.04,{'sound':1,'w':1280,'crf':32}), 'picture/polish':('j:3e328d',.5,{}), 'picture/surfer':('j:de6066',.5,{}), 'picture/ink':('j:aca88b',.6,{}), 'picture/keeper':('j:f5416b',.6,{}),
+ 'lab/yuanfen':('j:f6c0a1',.6,{'crf':27}), 'lab/untitled':('j:9ff573',.5,{'crf':28}),
+ 'cbs/turkey':('j:ca61c1',.6,{}), 'archive/ion':('j:c4d838',.6,{}),
+})
 # Clips you can skim in the gallery get a keyframe every 10 frames so scrubbing stays smooth.
-for n in 'cbs/nfl cash/card max/wall careerbuilder/stress fubo/slate public/keynote verneek/orb pbs/title intuit/notifications'.split(): CLIPS[n][2]['skim'] = 1
+for n in 'cbs/nfl cash/card max/wall careerbuilder/stress fubo/slate public/keynote verneek/orb pbs/title intuit/notifications lab/yuanfen lab/untitled picture/surfer'.split(): CLIPS[n][2]['skim'] = 1
 STILLS = {
  'cbs/studio':'g:CBSSports_StudioBackplates_85ich_angle2.png','cbs/rankings':'j:6742f7','cbs/matchups':'j:18cfd3',
  'fubo/epg':'j:2261ea','fubo/channel':'g:Slate-FSN-05__0_00_12_25_.png','fubo/explore':'j:18cdd4',
@@ -55,6 +60,15 @@ STILLS = {
  'cbs/baylor':'j:06acef','cbs/villanova':'j:a554d3','fubo/anatomy':'j:b48482','max/comp':'j:def043','intuit/simon-raw':'j:a35df6',
  'verneek/orb-1':'j:576383','verneek/orb-2':'j:e3971b','verneek/orb-3':'j:dbff2d','verneek/orb-4':'j:7e157b','pbs/ep-holes':'g:ep-holes.jpg',
 }
+STILLS.update({
+ 'picture/key':'j:ba21f5','picture/title':'j:e61b28',
+ 'picture/b01':'j:f6fac4','picture/b02':'j:da0c32','picture/b03':'j:dd5fe6','picture/b07':'j:d87ea8','picture/b09':'j:70e4fb','picture/b14':'j:da8148','picture/b16':'j:09fdd1','picture/b20':'j:75b86e',
+ 'picture/board-polish':'j:9e6ea4','picture/board-surfer':'j:3b16b7','picture/board-more':'j:3af6fa','picture/board-keeper':'j:54d7b2','picture/linocut':'j:0bfd04',
+ 'picture/mira':'j:2bf155','picture/pip':'j:552744','picture/luma':'j:355359','picture/poppy':'j:765062','picture/vera':'j:578e30','picture/inez':'j:e9d2f1',
+ 'amity/cover':'j:7cef7d','amity/arena':'j:3dd34f','amity/sven':'j:219229','amity/babylonia':'j:bfc8ce','amity/elysium':'j:b5f040','amity/valeria':'j:88ffdf','amity/basan':'j:f72f6f',
+ 'amity/dragon':'j:319f12','amity/kirin':'j:d73667','amity/guardian':'j:507b24','amity/sphinx':'j:918d57','amity/leviathan':'j:211b5d','amity/vrael':'j:18365e','amity/plate-38':'j:fd006f','amity/plate-end':'j:02904e',
+ 'lab/yuanfen-still':'j:93b475','lab/untitled-still':'j:5b9ab4','lab/spacetype':'j:7834a9',
+})
 def src(s):
     k, n = s.split(':', 1)
     return glob.glob(f'{J}/{n}*')[0] if k == 'j' else f'{G}/{n}'
@@ -76,7 +90,8 @@ for name, (s, pos, o) in CLIPS.items():
     if o.get('hold'): pre += 'tpad=stop_mode=clone:stop_duration=%s,' % o['hold']
     enc = ['-c:v','libx264','-preset','slow','-crf',str(o.get('crf',24)),*(['-g','10'] if o.get('skim') else []),'-pix_fmt','yuv420p','-movflags','+faststart','-vf',pre + "scale='min(%d,trunc(iw/2)*2)':-2:flags=lanczos" % o.get('w',1600)]
     if f.endswith('.mp4'):
-        if o.get('audio') or (os.path.getsize(f) < 1_100_000 and not o.get('cut') and not o.get('skim')):
+        if o.get('sound'): run('ffmpeg','-y','-v','error','-i',f,'-c:a','aac','-b:a','160k','-ac','2',*enc,out)
+        elif o.get('audio') or (os.path.getsize(f) < 1_100_000 and not o.get('cut') and not o.get('skim')):
             run('ffmpeg','-y','-v','error','-i',f,'-c','copy',*([] if o.get('audio') else ['-an']),'-movflags','+faststart',out)
         else: run('ffmpeg','-y','-v','error','-i',f,'-an',*enc,out)
     else:
