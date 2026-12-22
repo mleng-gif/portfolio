@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><link rel="stylesheet" href="/assets/site.css"><style>body{margin:0;background:#000}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script>window.ML={}</script><script src="/assets/journey.js"></script>
+<script>/* A bare window onto the 3D engine, for checking worlds and rendering stills: call shot(t). */
+(async()=>{const h=await (await fetch('/index.html')).text(),D=JSON.parse(new DOMParser().parseFromString(h,'text/html').querySelector('#edl').textContent);await document.fonts.load('600 20px "Plex Mono"');
+const E=window.E=ML.engine(document.querySelector('#c'),D);E.size(innerWidth,innerHeight,1);window.D=D;
+window.shot=async(t,o={})=>{const f=x=>E.frame({t:x,dt:1/30,calm:false,win:o.win||[0,0,0,0],lean:o.lean??.07,fx:o.fx,cut:x===t-1});f(t-1);for(let i=0;i<(o.wait??60)&&!E.ready();i++)await new Promise(r=>setTimeout(r,60));const v=o.v??0;for(let i=6;i>0;i--)f(t-v*i/30);const p0=E.S&&0;E.frame({t,dt:1/30,calm:false,win:o.win||[0,0,0,0],lean:o.lean??.07,fx:o.fx});return document.querySelector('#c').toDataURL('image/jpeg',.86)};window.ok=1})().catch(e=>{window.ok=2;console.error(e)})</script>

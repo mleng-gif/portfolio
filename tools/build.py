@@ -1,9 +1,9 @@
 """Build the static pages: index.html, work/<project>/index.html, 404.html, sitemap.xml. No dependencies."""
-import os, sys, json, hashlib, html
+import os, sys, re, json, hashlib, html
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, 'tools')
 from content import *
 SITE = 'https://mlengco.vercel.app'
-M = json.load(open('tools/media.json')); R = json.load(open('tools/reel.json')); LOGO = open('tools/logo.svg').read().strip()
+M = json.load(open('tools/media.json')); LOGO = open('tools/logo.svg').read().strip()
 E = lambda s: html.escape(s, quote=True)
 ver = lambda f: f'/{f}?v=' + hashlib.md5(open(f, 'rb').read()).hexdigest()[:8]
 BY = {p['id']: p for p in PROJECTS}
@@ -73,19 +73,22 @@ def page(path, title, desc, body, og, cls='', extra=''):
 </html>
 '''
 
+def trip():
+    """What the 3D engine needs to know: the stops, and the shape of every clip."""
+    logo = ' '.join(re.findall(r' d="([^"]+)"', LOGO))
+    media_ = {k: dict(a=round(m['w'] / m['h'], 4), **({'v': 1} if 'd' in m else {})) for k, m in M.items()}
+    media_['reel'] = dict(a=1.7778, v=1)
+    return dict(fps=24, seg=SEG, base='', logo=logo, media=media_, stops=[dict(id=i, year=y, title=t, href=h, color=c) for i, y, t, l, a, h, c in STOPS])
+
 def home():
-    N = R['frames']; rows = ''; meta = []
-    for k, l in enumerate(R['layers']):
-        p = BY.get(l['id'])
-        if p: name, kind, col, href = p['title'], p['kind'], p['color'], f'/work/{p["id"]}/'
-        elif l['id'] == 'logo': name, kind, col, href = 'Michael Leng', 'Lettering', 'var(--ink)', ''
-        else: name, kind, col, href = 'Vibe-coded', 'Live in the browser', '#ff5c8d', '/vibe-coded/'
-        meta.append(dict(i=l['i'], o=l['o'], cuts=l['cuts'], name=name, kind=kind, href=href)); span = l['o'] - l['i']
-        keys = ''.join(f'<i style="left:{(c - l["i"]) / span * 100:.2f}%"></i>' for c in l['cuts'][1:])
+    last = len(STOPS) - 1; rows = ''
+    for k, (name, kind, href, col, on, bars, keys) in enumerate(LAYERS):
+        bar = ''.join(f'<div class="bar" style="left:{a / last * 100:.3f}%;width:{(b - a) / last * 100:.3f}%">' + ''.join(f'<i style="left:{(x - a) / (b - a) * 100:.2f}%"></i>' for x in keys + [s for s in on if a < s < b and s not in keys]) + '</div>' for a, b in bars)
         label = f'<a href="{href}">{E(name)}</a>' if href else f'<span>{E(name)}</span>'
-        rows += f'<li class="layer" style="--c:{col};--k:{k}"><button type="button" class="chip" aria-pressed="true" aria-label="Show {E(name)}" title="Show or hide this layer"></button><div class="lname">{label}<small>{E(kind)}</small></div><div class="lane"><div class="bar" style="left:{l["i"] / N * 100:.3f}%;width:{span / N * 100:.3f}%">{keys}</div></div></li>\n'
+        rows += f'<li class="layer" data-on="{" ".join(map(str, on))}" style="--c:{col};--k:{k}"><button type="button" class="chip" aria-pressed="true" aria-label="Show {E(name)}" title="Show or hide this layer"></button><div class="lname">{label}<small>{E(kind)}</small></div><div class="lane">{bar}</div></li>\n'
+    stops = ''.join(f'<li data-k="{k}" style="--c:{c}"><p class="yr">{E(y or ("Freelance" if k < last else "From here"))}</p><h2>{E(t)}</h2><p>{E(l)}</p>' + (f'<a class="btn" href="{h}">{E(a)}</a>' if h else '') + '</li>' for k, (i, y, t, l, a, h, c) in enumerate(STOPS) if k)
     chips = ''.join(f'<button type="button" data-fx="{i}" aria-pressed="false">{t}</button>' for i, t in [('split', 'Split'), ('glow', 'Glow'), ('echo', 'Echo'), ('mosaic', 'Mosaic'), ('kaleido', 'Kaleido'), ('tube', 'Tube')])
-    ticks = ''.join(f'<span style="left:{s * R["fps"] / N * 100:.3f}%">{s}s</span>' for s in range(0, N // R['fps'], 5))
+    ticks = ''.join(f'<span style="left:{k / last * 100:.3f}%"{" class=end" if k == last else ""}>{E(y.replace("Mid-", ""))}</span>' for k, (i, y, *_) in enumerate(STOPS) if y)
     gal = ''
     for r in GALLERY:
         gal += f'<div class="row g{len(r)}" style="--tot:{sum(ar(BY[i]["tile"]) for i in r):.3f}">'
@@ -95,23 +98,24 @@ def home():
         gal += '</div>\n'
     vibe = ''.join(f'<a class="piece" href="{u}"><div class="shot"><video data-loop src="/vibe-coded/vid/{v}.mp4" poster="/vibe-coded/img/{v}.jpg" width="896" height="560" muted loop playsinline preload="none" aria-label="{E(t)}"></video></div><h3>{E(t)}</h3><p>{E(d)}</p></a>' for v, t, d, u in VIBE)
     rec = ''.join(f'<tr><td>{E(a)}</td><th scope="row">{"<button type=button id=emmy>" + E(b) + "</button>" if b == "Sports Emmy" else E(b)}</th><td>{E(c)}</td></tr>' for a, b, c in RECORD)
-    body = f'''<section class="comp" id="reel" aria-label="Reel">
+    body = f'''<section class="trip" id="reel" data-engine="{ver("assets/journey.js")}" aria-label="A path through my career" style="--n:{last}"><div class="comp" id="comp">
+<div class="viewer" id="viewer"><img class="still" id="still" src="/assets/trip/start.jpg" width="1600" height="900" alt=""><canvas id="gl" aria-hidden="true"></canvas>
+<ol class="stops" id="stops">{stops}</ol><p class="cue" id="cue">Scroll to travel, or press play</p></div>
 <div class="intro"><h1>{E(H1)}</h1><p>{E(INTRO)}</p>
-<p class="cta"><a class="btn solid" href="#work">See the work</a><a class="btn" href="{LINKS['resume']}">Résumé</a></p>
-<div class="sel" id="sel"><p class="sel-n">Michael Leng</p><p class="sel-k">Lettering</p><a class="off" href="/work/cbs/">Open the case study</a></div></div>
-<div class="stage"><div class="viewer" id="viewer"><video id="rv" muted loop playsinline preload="none" poster="/assets/reel-poster.jpg" width="1280" height="720" aria-label="A 35 second reel of the projects listed below"></video><div class="lettering" id="lettering" aria-hidden="true">{LOGO}</div><canvas id="fxc" aria-hidden="true"></canvas></div>
+<p class="cta"><a class="btn solid" href="#work">See the work</a><a class="btn" href="{LINKS['resume']}">Résumé</a></p></div>
 <div class="fxbar" id="fxbar"><div class="fxs" role="group" aria-label="Effects">{chips}</div>
 <div class="fxctl" id="fxctl" hidden><label for="fxamt"><span id="fxname">Split</span><span class="vh"> amount</span></label><input type="range" id="fxamt" min="0" max="100"><output id="fxnum">0</output><label class="exl" for="fxexp">Expression</label><input type="text" id="fxexp" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="fxerr"><button type="button" id="fxclear">Clear</button><p id="fxerr" role="status"></p></div>
-<button type="button" class="fxsave" id="fxsave" aria-label="Save frame">Save<span> frame</span></button></div></div>
+<button type="button" class="fxsave" id="sound" aria-pressed="false">Sound<span> off</span></button><button type="button" class="fxsave" id="fxsave" aria-label="Save frame">Save<span> frame</span></button></div>
 <div class="tl" id="tl">
 <section class="shyp" id="shyp" aria-label="Shy layers" hidden><h2>Shy layers</h2><p id="shyh">Nine things are hidden around this site. The hints are honest.</p><button type="button" class="btn solid" id="party" hidden>Play the party cut</button><ol id="shyl"></ol></section>
-<div class="tl-head"><div class="ctl"><button type="button" data-a="prev" aria-label="Previous cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13 2.5v11L6 8z"/></svg></button><button type="button" data-a="play" id="play" aria-label="Play reel">{PP}</button><button type="button" data-a="next" aria-label="Next cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM3 2.5v11L10 8z"/></svg></button><button type="button" class="shy" id="shy" aria-expanded="false" aria-controls="shyp" title="Shy layers"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill-rule="evenodd" d="M4.500 11a7.500 8 0 0 1 15 0zM9 6.200a1.300 1.600 0 1 0 .010 0zM15 6.200a1.300 1.600 0 1 0 .010 0z"/><path d="M0 11.500h24V13H0zM10.400 9h3.200v6.900a1.600 1.600 0 0 1-3.200 0z"/><path d="M1 9.500h1.500V15H1zM3 9.500h1.500V15H3zM19.500 9.500H21V15h-1.500zM21.500 9.500H23V15h-1.500z"/></svg><span id="shyn">0/9</span></button><span class="tc" id="tc">00:00:00</span></div><div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="Reel position" aria-valuemin="0" aria-valuemax="{N // R['fps']}" aria-valuenow="0" aria-valuetext="0 seconds"><i id="cache"></i>{ticks}</div></div>
+<div class="tl-head"><div class="ctl"><button type="button" data-a="prev" aria-label="Previous keyframe"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13 2.5v11L6 8z"/></svg></button><button type="button" data-a="play" id="play" class="paused" aria-label="Play">{PP}</button><button type="button" data-a="next" aria-label="Next keyframe"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM3 2.5v11L10 8z"/></svg></button><button type="button" class="shy" id="shy" aria-expanded="false" aria-controls="shyp" title="Shy layers"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill-rule="evenodd" d="M4.500 11a7.500 8 0 0 1 15 0zM9 6.200a1.300 1.600 0 1 0 .010 0zM15 6.200a1.300 1.600 0 1 0 .010 0z"/><path d="M0 11.500h24V13H0zM10.400 9h3.200v6.900a1.600 1.600 0 0 1-3.200 0z"/><path d="M1 9.500h1.500V15H1zM3 9.500h1.500V15H3zM19.500 9.500H21V15h-1.500zM21.500 9.500H23V15h-1.500z"/></svg><span id="shyn">0/9</span></button><span class="tc" id="tc">00:00:00</span></div><div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="Position in my career" aria-valuemin="0" aria-valuemax="{last}" aria-valuenow="0" aria-valuetext="Start"><i id="cache"></i>{ticks}</div></div>
 <ol class="layers" id="layers">
 {rows}</ol>
 <div class="phw" aria-hidden="true"><div class="ph" id="ph"><b></b></div></div>
 </div>
 <dialog id="crash" aria-labelledby="crash-t"><form method="dialog"><h2 id="crash-t">This comp quit unexpectedly.</h2><p>You hid every layer, so there was nothing left to render. Your last autosave is from three weeks ago.</p><button class="btn solid">Restore it anyway</button></form></dialog>
-</section>
+<div class="lettering" id="lettering" hidden>{LOGO}</div>
+</div></section>
 <section class="work" id="work"><div class="head"><h2>Work</h2><p>Every piece is shown in the shape it was made for, from phone screens to a 40-foot wall.</p></div>
 {gal}</section>
 <section class="vibe" id="vibe"><div class="head"><h2>Vibe-coded</h2><p>Pieces I design and direct, then build with AI. They all run live in the browser.</p></div>
@@ -119,7 +123,7 @@ def home():
 <section class="about" id="about"><h2>About</h2><div class="prose">{''.join(f'<p>{E(x)}</p>' for x in ABOUT)}</div>
 <table><caption class="vh">Experience, recognition and education</caption><tbody>{rec}</tbody></table></section>
 <section class="contact" id="contact"><h2>Contact</h2><p>{E(CONTACT)}</p><p class="mail"><!--contact--><a class="btn solid" href="{LINKS['linkedin']}">Message me on LinkedIn</a><!--/contact--></p></section>
-<script type="application/json" id="edl">{json.dumps(dict(fps=R['fps'], n=N, layers=meta), ensure_ascii=False)}</script>'''
+<script type="application/json" id="edl">{json.dumps(trip(), ensure_ascii=False, separators=(',', ':'))}</script>'''
     ld = json.dumps({'@context': 'https://schema.org', '@type': 'Person', 'name': 'Michael Leng', 'jobTitle': 'Senior Designer', 'url': SITE, 'worksFor': {'@type': 'Organization', 'name': 'Yahoo Finance'}, 'award': 'Sports Emmy 2016, Best Technical Team', 'sameAs': [LINKS['linkedin'], LINKS['vimeo'], LINKS['studio']]})
     return page('/', 'Michael Leng, motion designer', H1 + ' ' + INTRO, body, 'home', 'is-home', f'<script type="application/ld+json">{ld}</script>\n')
 

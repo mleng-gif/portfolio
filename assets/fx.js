@@ -1,9 +1,9 @@
-/* Live effects on the reel, the expression box, the shy layers list, and everything the reel does when nobody's watching.
-   Needs eggs.js (ML) and site.js (ML.reel). If WebGL is missing the reel simply plays clean. */
+/* Live effects on the journey, the expression box, sound, the shy layers list, and what happens when nobody's watching.
+   Needs eggs.js (ML) and site.js (ML.reel). The effects themselves are drawn in the engine's final pass. */
 (() => {
   const R = ML.reel; if (!R) return;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const { v, layers, cuts, fps, dur } = R, view = $('#viewer'), cv = $('#fxc'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const { seg, dur, N } = R, view = $('#viewer'), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   /* ---------- expressions: a small, safe parser. No eval. ---------- */
   const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return (s - Math.floor(s)) * 2 - 1 };
@@ -48,8 +48,7 @@
   let k = 0; for (const id in FX) Object.assign(FX[id], { id, on: false, out: 0, seed: ++k * 31.7, f: compile(FX[id].x), good: FX[id].x });
   const bar = $('#fxbar'), chips = $$('#fxbar [data-fx]'), amt = $('#fxamt'), num = $('#fxnum'), ex = $('#fxexp'), err = $('#fxerr'), ctl = $('#fxctl');
   let sel = null, mouse = 50, burst = {};
-  const gl = (() => { try { return cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }) } catch { return null } })();
-  if (!gl) { bar.hidden = true }
+  addEventListener('flat', () => { bar.hidden = true });
 
   function pick(id) {
     sel = id ? FX[id] : null; ctl.hidden = !sel; bar.classList.toggle('open', !!sel); if (!sel) return;
@@ -69,98 +68,50 @@
   ex.oninput = () => { check(); if (/^\s*wiggle\s*$/.test(ex.value)) ML.wiggle() };
   ex.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') ex.blur() };
 
-  /* ---------- the shader ---------- */
-  let draw = () => {}, clear = () => {};
-  const W = innerWidth < 760 ? 720 : 1280, H = W * 9 / 16; cv.width = W; cv.height = H;
-  if (gl) {
-    const VS = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-    const FS = `precision highp float;varying vec2 u;uniform sampler2D V,P;uniform vec2 m,mv;uniform float t,sp,gw,ec,mo,ka,tu;
-const vec2 A=vec2(1.7778,1.);
-float h(float n){return fract(sin(n*91.3)*4375.5);}
-vec3 S(vec2 q){return texture2D(V,q).rgb;}
-void main(){
- vec2 q=u,d=(u-m)*A;float g=exp(-dot(d,d)*16.);q-=mv*g;float edge=1.;
- if(tu>0.){vec2 c=q*2.-1.;c*=1.+dot(c,c)*.07*tu;q=c*.5+.5;float ln=floor(q.y*90.);q.x+=(h(ln+floor(t*24.))-.5)*.006*tu;float r=fract(t*.23);q.x+=smoothstep(.06,0.,abs(q.y-r))*.035*tu*sin(q.y*140.+t*40.);vec2 b=smoothstep(vec2(0.),vec2(.006),q)*smoothstep(vec2(0.),vec2(.006),1.-q);edge=b.x*b.y;}
- if(ka>0.){vec2 c=(q-.5)*A;float r=length(c),a=atan(c.y,c.x)+t*.12,s=6.28318/(2.+floor(ka*12.)*2.);a=abs(mod(a,s)-s*.5);c=r*vec2(cos(a),sin(a));q=c/A+.5;q=1.-abs(1.-mod(q,2.));}
- if(mo>0.){vec2 n=vec2(mix(150.,12.,sqrt(mo)));n.y=floor(n.x*.5625);n.x=floor(n.x);q=(floor(q*n)+.5)/n;}
- vec2 o=vec2(.045*sp,.006*sp)+mv*g*.45;
- vec3 c=vec3(S(q+o).r,S(q).g,S(q-o).b);
- if(gw>0.){vec3 b=vec3(0.);for(int i=0;i<20;i++){float f=float(i);vec2 w=vec2(cos(f*2.4),sin(f*2.4))*sqrt(f+.5)*.021/A;b+=max(S(q+w)-.38,0.);}c+=b*.1*gw;}
- if(tu>0.){c*=1.-.32*tu*(.5+.5*sin(u.y*720.));c*=mix(vec3(1.),vec3(1.12,.98,1.1)*(1.-.35*dot(u-.5,u-.5)*3.),tu);c+=.05*tu*(h(u.x*812.+u.y*371.+t)-.5);c*=edge;}
- if(ec>0.)c=max(c,texture2D(P,(u-.5)*(1.-.012*ec)+.5).rgb*(.72+.26*ec)-.004);
- gl_FragColor=vec4(c,1.);}`;
-    const CP = 'precision mediump float;varying vec2 u;uniform sampler2D V;void main(){gl_FragColor=texture2D(V,u);}';
-    const prog = f => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, f]].forEach(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn(gl.getShaderInfoLog(o)); gl.attachShader(p, o) }); gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return p };
-    const main = prog(FS), copy = prog(CP), U = {}; 'V P m mv t sp gw ec mo ka tu'.split(' ').forEach(n => U[n] = gl.getUniformLocation(main, n));
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const tex = () => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return x };
-    const src = tex(); let fb = [0, 1].map(() => { const x = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); return { x, f } });
-    gl.viewport(0, 0, W, H); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    clear = () => fb.forEach(b => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT) });
-    /* The lettering is drawn, not filmed, so it gets its own frame when an effect needs it. */
-    const lc = document.createElement('canvas'); lc.width = W; lc.height = H; const lx = lc.getContext('2d');
-    const paths = $$('#lettering path').map(p => ({ p: new Path2D(p.getAttribute('d')), n: p.getTotalLength() }));
-    const letter = () => {
-      const { dash, fill } = R.letter, s = H * .78 / 576; lx.setTransform(1, 0, 0, 1, 0, 0); lx.fillStyle = '#000'; lx.fillRect(0, 0, W, H); lx.setTransform(s, 0, 0, s, W / 2 - 309.5 * s, H * .11);
-      for (const { p, n } of paths) { lx.globalAlpha = 1; lx.strokeStyle = '#fff'; lx.lineWidth = 1.6; lx.setLineDash([n]); lx.lineDashOffset = dash * n; lx.stroke(p); lx.globalAlpha = fill; lx.fillStyle = '#fff'; lx.fill(p) } lx.globalAlpha = 1; return lc;
-    };
-    draw = (time, A, m, mv) => {
-      const from = R.inLogo() ? letter() : v; if (from === v && v.readyState < 2) return;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, R.blank() ? (lx.setTransform(1, 0, 0, 1, 0, 0), lx.fillStyle = '#000', lx.fillRect(0, 0, W, H), lc) : from);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fb[0].x); gl.useProgram(main);
-      gl.uniform1i(U.V, 0); gl.uniform1i(U.P, 1); gl.uniform2f(U.m, m[0], m[1]); gl.uniform2f(U.mv, mv[0], mv[1]); gl.uniform1f(U.t, time % 1000);
-      gl.uniform1f(U.sp, A.split); gl.uniform1f(U.gw, A.glow); gl.uniform1f(U.ec, A.echo); gl.uniform1f(U.mo, A.mosaic); gl.uniform1f(U.ka, A.kaleido); gl.uniform1f(U.tu, A.tube);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fb[1].f); gl.drawArrays(gl.TRIANGLES, 0, 3); fb.reverse();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(copy); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb[0].x); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); draw = () => {}; cv.hidden = true; bar.hidden = true });
-  }
-
   /* ---------- run only while something is happening ---------- */
-  const m = [.5, .5], tgt = [.5, .5], mv = [0, 0]; let live = false, shown = false, t0 = performance.now(), prev = t0, inside = false;
+  let live = false; const t0 = performance.now();
   const amounts = time => { const A = {}; for (const id in FX) { const e = FX[id]; let x = 0; if (e.on) { x = e.f({ time, value: e.v, mouse, seed: e.seed }); x = Number.isFinite(x) ? clamp(x, 0, 100) : 0; e.out = x; x = Math.max(x / 100, .001) } A[id] = Math.max(x, burst[id] || 0) } return A };
   function loop(now) {
-    const dt = Math.min(3, (now - prev) / 16.7); prev = now; const time = (now - t0) / 1000;
-    for (let i = 0; i < 2; i++) { const d = (tgt[i] - m[i]) * (1 - .7 ** dt); m[i] += d; mv[i] += (clamp(d * 3.4, -.22, .22) - mv[i]) * (1 - .8 ** dt) }
-    const A = amounts(time), any = Object.values(A).some(x => x > 0), en = Math.hypot(...mv);
-    const on = R.onscreen() && !saver && (any || en > .0006);
-    if (on) { draw(time, A, m, mv); if (sel) num.textContent = Math.round(sel.out) }
-    if (on !== shown) { shown = on; cv.classList.toggle('on', on); view.classList.toggle('fx', on); if (!on) clear() }
-    if (any || en > .0006) requestAnimationFrame(loop); else live = false;
+    const A = amounts((now - t0) / 1000), any = Object.values(A).some(x => x > 0); R.fx = any ? A : null; R.poke(); if (sel) num.textContent = Math.round(sel.out);
+    if (any) requestAnimationFrame(loop); else live = false;
   }
-  function wake() { if (!live && gl) { live = true; prev = performance.now(); requestAnimationFrame(loop) } }
-  view.addEventListener('pointermove', e => {
-    const r = view.getBoundingClientRect(), w = Math.min(r.width, r.height * 16 / 9), h = w * 9 / 16; const x = (e.clientX - r.left - (r.width - w) / 2) / w, y = 1 - (e.clientY - r.top - (r.height - h) / 2) / h;
-    if (!inside) { m[0] = x; m[1] = y; inside = true } tgt[0] = x; tgt[1] = y; mouse = clamp(x * 100, 0, 100); if (!ML.calm()) wake();
-  });
-  view.addEventListener('pointerleave', () => { inside = false; tgt[0] = m[0]; tgt[1] = m[1] });
-  addEventListener('scroll', wake, { passive: true });
+  function wake() { if (!live) { live = true; requestAnimationFrame(loop) } }
+  view.addEventListener('pointermove', e => { const r = view.getBoundingClientRect(); mouse = clamp((e.clientX - r.left) / r.width * 100, 0, 100) });
 
   /* ---------- save the frame you made ---------- */
-  $('#fxsave').onclick = () => {
-    const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), time = (performance.now() - t0) / 1000;
-    if (gl) { draw(time, amounts(time), m, [0, 0]); g.drawImage(cv, 0, 0, 1280, 720) } else g.drawImage(v, 0, 0, 1280, 720);
-    c.toBlob(b => { if (!b) return; const a = document.createElement('a'), name = `michael-leng_${$('#tc').textContent.replace(/:/g, '-')}.png`; a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ML.save(name) }, 'image/png');
-  };
+  $('#fxsave').onclick = () => R.grab(b => { if (!b) return; const a = document.createElement('a'), name = `michael-leng_${$('#tc').textContent.replace(/:/g, '-')}.png`; a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ML.save(name) });
+
+  /* ---------- sound: a chord for every stop, and wind that follows your speed ---------- */
+  const sb = $('#sound'); let snd = null; const CH = [[110, 164.8, 246.9], [130.8, 196, 293.7], [98, 146.8, 246.9], [87.3, 130.8, 220], [116.5, 174.6, 277.2], [130.8, 196, 329.6], [98, 155.6, 233.1], [110, 164.8, 277.2], [92.5, 138.6, 220], [123.5, 185, 311.1], [103.8, 155.6, 261.6], [87.3, 138.6, 207.7], [98, 146.8, 220], [110, 174.6, 261.6], [130.8, 196, 293.7]];
+  sb.onclick = () => { snd ? hush() : hum() };
+  function hum() {
+    const a = ML.audio(); if (!a) return; const out = a.createGain(), lp = a.createBiquadFilter(), dl = a.createDelay(1), fb = a.createGain(); out.gain.setValueAtTime(0, a.currentTime); out.gain.linearRampToValueAtTime(.5, a.currentTime + 1.2); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = .6; dl.delayTime.value = .42; fb.gain.value = .38; lp.connect(out); lp.connect(dl); dl.connect(fb).connect(dl); dl.connect(out); out.connect(a.destination);
+    const os = [0, 1, 2].flatMap(i => [-4, 5].map(c => { const o = a.createOscillator(), g = a.createGain(); o.type = i ? 'triangle' : 'sawtooth'; o.detune.value = c; o.frequency.value = CH[0][i]; g.gain.value = i ? .1 : .045; o.connect(g).connect(lp); o.start(); return [o, i] }));
+    const nb = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const w = a.createBufferSource(), bp = a.createBiquadFilter(), wg = a.createGain(); w.buffer = nb; w.loop = true; bp.type = 'bandpass'; bp.Q.value = .8; wg.gain.value = 0; w.connect(bp).connect(wg).connect(out); w.start();
+    const bell = f => [1, 2.01, 3.98].forEach((m, i) => { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.frequency.value = f * m * 2; g.gain.setValueAtTime(.09 / (i + 1), t); g.gain.exponentialRampToValueAtTime(.0004, t + 1.8 - i * .4); o.connect(g).connect(lp); g.connect(out); o.start(); o.stop(t + 2) });
+    let k = -1; snd = { a, out, stop: () => { os.forEach(([o]) => o.stop()); w.stop() }, iv: setInterval(() => { const n = Math.round(R.x), t = a.currentTime, s = R.onscreen() && !document.hidden ? 1 : 0; if (n !== k) { if (k >= 0 && s) bell(CH[n][2]); k = n; os.forEach(([o, i]) => o.frequency.setTargetAtTime(CH[n][i], t, .5)) } const v = clamp(R.speed / 60, 0, 1); wg.gain.setTargetAtTime(v * .5, t, .12); bp.frequency.setTargetAtTime(260 + v * 1500, t, .15); lp.frequency.setTargetAtTime(520 + v * 1900, t, .2); out.gain.setTargetAtTime(.5 * s, t, .3) }, 60) };
+    sb.setAttribute('aria-pressed', 'true'); sb.innerHTML = 'Sound<span> on</span>';
+  }
+  function hush() { const s = snd; snd = null; clearInterval(s.iv); s.out.gain.cancelScheduledValues(0); s.out.gain.setTargetAtTime(0, s.a.currentTime, .1); setTimeout(() => { s.stop(); s.out.disconnect() }, 600); sb.setAttribute('aria-pressed', 'false'); sb.innerHTML = 'Sound<span> off</span>' }
 
   /* ---------- rewind: shake the playhead ---------- */
   let turns = [], lastX = 0, dir = 0, rewinding = false;
   const tl = $('#tl');
   tl.addEventListener('pointermove', e => { if (!R.held()) { turns = []; lastX = e.clientX; return } const d = e.clientX - lastX; if (Math.abs(d) < 14) return; lastX = e.clientX; const s = Math.sign(d); if (s !== dir) { dir = s; const n = performance.now(); turns = turns.filter(t => n - t < 1900); turns.push(n); if (turns.length >= 6) rewind() } });
   function rewind() {
-    if (rewinding) return; rewinding = true; turns = []; ML.found('rewind'); R.drop(); const was = !v.paused; v.pause(); burst = { tube: 1, split: .35 }; wake(); let t = Math.max(R.now(), 9), n = performance.now();
-    (function back(now) { t -= (now - n) / 1000 * 9; n = now; if (t > 0) { R.seek(t); requestAnimationFrame(back) } else { R.seek(0); burst = {}; rewinding = false; if (was) R.play() } })(n);
+    if (rewinding) return; rewinding = true; turns = []; ML.found('rewind'); R.drop(); burst = { tube: 1, split: .35 }; wake(); let t = Math.max(R.now(), seg * 2), n = performance.now();
+    (function back(now) { t -= (now - n) / 1000 * Math.max(11, t * .9); n = now; if (t > 0) { R.over(t); requestAnimationFrame(back) } else { R.over(0); R.over(null); R.seek(0, true); burst = {}; rewinding = false } })(n);
   }
 
   /* ---------- hide every layer and it all falls over ---------- */
   const dlg = $('#crash');
-  R.onempty = () => { v.pause(); ML.bleat(); dlg.showModal(); ML.found('crash') };
-  dlg.addEventListener('close', () => { R.showAll(); R.seek(0); R.play() });
+  R.onempty = () => { R.pause(); ML.bleat(); dlg.showModal(); ML.found('crash') };
+  dlg.addEventListener('close', () => { R.showAll(); R.seek(0) });
 
   /* ---------- screensaver ---------- */
   let saver = null, idle = performance.now(); const IDLE = +new URLSearchParams(location.search).get('idle') || 50000;
   function sleep() {
-    const el = document.createElement('div'); el.className = 'saver'; el.innerHTML = $('#lettering').innerHTML; view.append(el); saver = el; v.pause(); ML.found('saver');
+    const el = document.createElement('div'); el.className = 'saver'; el.innerHTML = $('#lettering').innerHTML; view.append(el); saver = el; R.asleep = true; ML.found('saver');
     const cols = ML.EGGS.map(e => e[3]); let c = 0, x = 30, y = 20, dx = 1, dy = 1, last = performance.now(), hits = 0; el.firstChild.style.color = cols[0];
     (function f(now) {
       if (saver !== el) return; const d = Math.min(40, now - last) * .13; last = now; const X = view.clientWidth - el.offsetWidth, Y = view.clientHeight - el.offsetHeight; x += dx * d; y += dy * d; let b = 0;
@@ -171,9 +122,9 @@ void main(){
     })(last);
     view.classList.add('asleep');
   }
-  const stir = () => { idle = performance.now(); if (saver) { saver.remove(); saver = null; view.classList.remove('asleep'); R.play() } };
+  const stir = () => { idle = performance.now(); if (saver) { saver.remove(); saver = null; view.classList.remove('asleep'); R.asleep = false; R.poke() } };
   ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach(e => addEventListener(e, stir, { passive: true }));
-  setInterval(() => { if (!saver && !party && !document.hidden && R.onscreen() && !ML.calm() && !v.paused && !dlg.open && !Object.values(FX).some(f => f.on) && performance.now() - idle > IDLE) sleep() }, 1000);
+  setInterval(() => { if (!saver && !party && !document.hidden && R.onscreen() && !ML.calm() && !R.playing() && !snd && !dlg.open && !Object.values(FX).some(f => f.on) && performance.now() - idle > IDLE) sleep() }, 1000);
 
   /* ---------- the shy layers list ---------- */
   const shy = $('#shy'), panel = $('#shyp'), list = $('#shyl'), cnt = $('#shyn'), pb = $('#party');
@@ -191,7 +142,7 @@ void main(){
   let party = null;
   pb.onclick = () => party ? stopParty() : startParty();
   function startParty() {
-    const a = ML.audio(); if (!a) return; party = { n: 0, next: a.currentTime + .08 }; pb.textContent = 'Stop the party'; showP(false); R.play();
+    const a = ML.audio(); if (!a) return; party = { n: 0, next: a.currentTime + .08 }; pb.textContent = 'Stop the party'; showP(false);
     const out = a.createGain(), comp = a.createDynamicsCompressor(); out.gain.value = .5; out.connect(comp).connect(a.destination); party.out = out;
     const nb = a.createBuffer(1, a.sampleRate * .2, a.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const env = (t, g, d) => { const e = a.createGain(); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t + d); e.connect(out); return e };
@@ -202,12 +153,12 @@ void main(){
       while (party && party.next < a.currentTime + .12) {
         const n = party.n++, t = party.next; party.next += S; const r = root[(n >> 4) % 4];
         if (n % 4 === 0) osc(t, 'sine', 150, 1, .32, 42); if (n % 4 === 2) hat(t, .28, .07, 7000); if (n % 8 === 4) hat(t, .5, .16, 1800); if (n % 4) osc(t, 'sawtooth', r, .3, .13, 0, 900 + 500 * Math.sin(n / 9)); if (n > 31) osc(t, 'square', r * arp[n % 8], .06, .16, 0, 2600);
-        if (n % 4 === 0) setTimeout(() => { if (!party) return; R.seek(cuts[1 + Math.random() * (cuts.length - 1) | 0] / fps + .3 + Math.random() * .4); burst = { [ids[Math.random() * ids.length | 0]]: .35 + Math.random() * .5, split: Math.random() * .3 }; wake(); view.animate([{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' }) }, Math.max(0, (t - a.currentTime) * 1000));
+        if (n % 4 === 0) setTimeout(() => { if (!party) return; R.over((1 + (Math.random() * N | 0)) * seg + (Math.random() - .5) * 1.4); burst = { [ids[Math.random() * ids.length | 0]]: .35 + Math.random() * .5, split: Math.random() * .3 }; wake(); view.animate([{ transform: 'scale(1.035)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' }) }, Math.max(0, (t - a.currentTime) * 1000));
       }
       if (party && !R.onscreen()) stopParty();
     }, 30);
     ML.toast('The party cut', 'Press the shy layers button to stop it, or scroll away.', '#ff5c8d');
   }
-  function stopParty() { if (!party) return; clearInterval(party.iv); party.out.gain.linearRampToValueAtTime(0, ML.audio().currentTime + .15); party = null; burst = {}; pb.textContent = 'Play the party cut' }
+  function stopParty() { if (!party) return; clearInterval(party.iv); party.out.gain.linearRampToValueAtTime(0, ML.audio().currentTime + .15); party = null; burst = {}; R.over(null); pb.textContent = 'Play the party cut' }
   addEventListener('visibilitychange', () => document.hidden && stopParty());
 })();

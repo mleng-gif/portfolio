@@ -1,4 +1,4 @@
-"""Share images, 1200x630, from each project's poster frame. The home card is made by tools/capture.js."""
+"""Share images, 1200x630, from each project's poster frame. The home card is the first still of the journey."""
 import os, sys
 from PIL import Image
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, 'tools')
@@ -14,3 +14,4 @@ for p in PROJECTS:
         x = (im.width - cw) // 2; y = 0 if len(names) > 1 and im.height > im.width * 1.4 else (im.height - H) // 2
         out.paste(im.crop((x, y, x + cw, y + H)), (k * w + (6 if len(names) > 1 else 0), 0))
     out.save(f'assets/og/{p["id"]}.jpg', quality=84)
+im = Image.open('assets/trip/start.jpg').convert('RGB').resize((1200, 675), Image.LANCZOS); im.crop((0, 22, 1200, 652)).save('assets/og/home.jpg', quality=88)

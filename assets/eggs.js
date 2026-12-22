@@ -1,4 +1,4 @@
-/* Shy layers: nine things hidden around the site. Loaded on every page; the reel's own tricks live in fx.js. */
+/* Shy layers: nine things hidden around the site. Loaded on every page; the journey's own tricks live in fx.js. */
 window.ML = (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const calm = () => document.getElementById('motion')?.getAttribute('aria-pressed') === 'true';
@@ -8,7 +8,7 @@ window.ML = (() => {
     ['post', 'Fix it in post', 'Turn on every effect at once.', '#c15cff'],
     ['rewind', 'Be kind, rewind', 'Shake the playhead back and forth, fast.', '#2ec4d6'],
     ['crash', 'Unexpected quit', 'What’s left if you hide every layer?', '#ff5a36'],
-    ['saver', 'Screensaver', 'Leave the reel alone for a while.', '#00d64f'],
+    ['saver', 'Screensaver', 'Leave the playback window alone for a while.', '#00d64f'],
     ['wall', 'Night at the museum', 'Walk the whole wall at The MAX, end to end.', '#8f7bff'],
     ['missing', 'Missing footage', 'Go to a page that doesn’t exist.', '#ff5c8d'],
     ['emmy', 'And the winner is', 'There’s an award in the About section. Tap it.', '#ffd54a'],

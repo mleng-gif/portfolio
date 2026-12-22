@@ -3,3 +3,4 @@ tools/*.py
 tools/*.json
 tools/*.svg
 tools/capture.js
+tools/journey
