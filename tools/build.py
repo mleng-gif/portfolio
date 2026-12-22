@@ -25,6 +25,7 @@ def row(items):
 
 def page(path, title, desc, body, og, cls='', extra=''):
     url = SITE + path
+    fx = f'\n<script src="{ver("assets/fx.js")}" defer></script>' if cls == 'is-home' else ''
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -55,7 +56,8 @@ def page(path, title, desc, body, og, cls='', extra=''):
 {body}
 </main>
 <footer><p>Michael Leng, Brooklyn NY</p><p><a href="{LINKS['linkedin']}">LinkedIn</a><a href="{LINKS['vimeo']}">Vimeo</a><a href="{LINKS['studio']}">Jenseits</a><a href="{LINKS['resume']}">Résumé</a></p></footer>
-<script src="{ver('assets/site.js')}" defer></script>
+<script src="{ver('assets/eggs.js')}" defer></script>
+<script src="{ver('assets/site.js')}" defer></script>{fx}
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
@@ -71,7 +73,8 @@ def home():
         meta.append(dict(i=l['i'], o=l['o'], cuts=l['cuts'], name=name, kind=kind, href=href)); span = l['o'] - l['i']
         keys = ''.join(f'<i style="left:{(c - l["i"]) / span * 100:.2f}%"></i>' for c in l['cuts'][1:])
         label = f'<a href="{href}">{E(name)}</a>' if href else f'<span>{E(name)}</span>'
-        rows += f'<li class="layer" style="--c:{col};--k:{k}"><span class="chip"></span><div class="lname">{label}<small>{E(kind)}</small></div><div class="lane"><div class="bar" style="left:{l["i"] / N * 100:.3f}%;width:{span / N * 100:.3f}%">{keys}</div></div></li>\n'
+        rows += f'<li class="layer" style="--c:{col};--k:{k}"><button type="button" class="chip" aria-pressed="true" aria-label="Show {E(name)}" title="Show or hide this layer"></button><div class="lname">{label}<small>{E(kind)}</small></div><div class="lane"><div class="bar" style="left:{l["i"] / N * 100:.3f}%;width:{span / N * 100:.3f}%">{keys}</div></div></li>\n'
+    chips = ''.join(f'<button type="button" data-fx="{i}" aria-pressed="false">{t}</button>' for i, t in [('split', 'Split'), ('glow', 'Glow'), ('echo', 'Echo'), ('mosaic', 'Mosaic'), ('kaleido', 'Kaleido'), ('tube', 'Tube')])
     ticks = ''.join(f'<span style="left:{s * R["fps"] / N * 100:.3f}%">{s}s</span>' for s in range(0, N // R['fps'], 5))
     gal = ''
     for r in GALLERY:
@@ -81,18 +84,23 @@ def home():
             gal += f'<a class="tile {"port" if a < 1 else "land"}" style="--ar:{a:.4f};--c:{p["color"]}" href="/work/{i}/"><div class="shot">{media(p["tile"], p["title"] + ", " + p["kind"].lower())}</div><h3>{E(p["title"])}</h3><p>{E(p["kind"])}</p></a>'
         gal += '</div>\n'
     vibe = ''.join(f'<a class="piece" href="{u}"><div class="shot"><video data-loop src="/vibe-coded/vid/{v}.mp4" poster="/vibe-coded/img/{v}.jpg" width="896" height="560" muted loop playsinline preload="none" aria-label="{E(t)}"></video></div><h3>{E(t)}</h3><p>{E(d)}</p></a>' for v, t, d, u in VIBE)
-    rec = ''.join(f'<tr><td>{E(a)}</td><th scope="row">{E(b)}</th><td>{E(c)}</td></tr>' for a, b, c in RECORD)
+    rec = ''.join(f'<tr><td>{E(a)}</td><th scope="row">{"<button type=button id=emmy>" + E(b) + "</button>" if b == "Sports Emmy" else E(b)}</th><td>{E(c)}</td></tr>' for a, b, c in RECORD)
     body = f'''<section class="comp" id="reel" aria-label="Reel">
 <div class="intro"><h1>{E(H1)}</h1><p>{E(INTRO)}</p>
 <p class="cta"><a class="btn solid" href="#work">See the work</a><a class="btn" href="{LINKS['resume']}">Résumé</a></p>
 <div class="sel" id="sel"><p class="sel-n">Michael Leng</p><p class="sel-k">Lettering</p><a class="off" href="/work/cbs/">Open the case study</a></div></div>
-<div class="viewer" id="viewer"><video id="rv" muted loop playsinline preload="none" poster="/assets/reel-poster.jpg" width="1280" height="720" aria-label="A 35 second reel of the projects listed below"></video><div class="lettering" id="lettering" aria-hidden="true">{LOGO}</div></div>
+<div class="stage"><div class="viewer" id="viewer"><video id="rv" muted loop playsinline preload="none" poster="/assets/reel-poster.jpg" width="1280" height="720" aria-label="A 35 second reel of the projects listed below"></video><div class="lettering" id="lettering" aria-hidden="true">{LOGO}</div><canvas id="fxc" aria-hidden="true"></canvas></div>
+<div class="fxbar" id="fxbar"><div class="fxs" role="group" aria-label="Effects">{chips}</div>
+<div class="fxctl" id="fxctl" hidden><label for="fxamt"><span id="fxname">Split</span><span class="vh"> amount</span></label><input type="range" id="fxamt" min="0" max="100"><output id="fxnum">0</output><label class="exl" for="fxexp">Expression</label><input type="text" id="fxexp" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="fxerr"><button type="button" id="fxclear">Clear</button><p id="fxerr" role="status"></p></div>
+<button type="button" class="fxsave" id="fxsave" aria-label="Save frame">Save<span> frame</span></button></div></div>
 <div class="tl" id="tl">
-<div class="tl-head"><div class="ctl"><button type="button" data-a="prev" aria-label="Previous cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13 2.5v11L6 8z"/></svg></button><button type="button" data-a="play" id="play" aria-label="Play reel">{PP}</button><button type="button" data-a="next" aria-label="Next cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM3 2.5v11L10 8z"/></svg></button><span class="tc" id="tc">00:00:00</span></div><div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="Reel position" aria-valuemin="0" aria-valuemax="{N // R['fps']}" aria-valuenow="0" aria-valuetext="0 seconds">{ticks}</div></div>
+<section class="shyp" id="shyp" aria-label="Shy layers" hidden><h2>Shy layers</h2><p id="shyh">Nine things are hidden around this site. The hints are honest.</p><button type="button" class="btn solid" id="party" hidden>Play the party cut</button><ol id="shyl"></ol></section>
+<div class="tl-head"><div class="ctl"><button type="button" data-a="prev" aria-label="Previous cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13 2.5v11L6 8z"/></svg></button><button type="button" data-a="play" id="play" aria-label="Play reel">{PP}</button><button type="button" data-a="next" aria-label="Next cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM3 2.5v11L10 8z"/></svg></button><button type="button" class="shy" id="shy" aria-expanded="false" aria-controls="shyp" title="Shy layers"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill-rule="evenodd" d="M4.500 11a7.500 8 0 0 1 15 0zM9 6.200a1.300 1.600 0 1 0 .010 0zM15 6.200a1.300 1.600 0 1 0 .010 0z"/><path d="M0 11.500h24V13H0zM10.400 9h3.200v6.900a1.600 1.600 0 0 1-3.200 0z"/><path d="M1 9.500h1.500V15H1zM3 9.500h1.500V15H3zM19.500 9.500H21V15h-1.500zM21.500 9.500H23V15h-1.500z"/></svg><span id="shyn">0/9</span></button><span class="tc" id="tc">00:00:00</span></div><div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="Reel position" aria-valuemin="0" aria-valuemax="{N // R['fps']}" aria-valuenow="0" aria-valuetext="0 seconds"><i id="cache"></i>{ticks}</div></div>
 <ol class="layers" id="layers">
 {rows}</ol>
 <div class="phw" aria-hidden="true"><div class="ph" id="ph"><b></b></div></div>
 </div>
+<dialog id="crash" aria-labelledby="crash-t"><form method="dialog"><h2 id="crash-t">This comp quit unexpectedly.</h2><p>You hid every layer, so there was nothing left to render. Your last autosave is from three weeks ago.</p><button class="btn solid">Restore it anyway</button></form></dialog>
 </section>
 <section class="work" id="work"><div class="head"><h2>Work</h2><p>Every piece is shown in the shape it was made for, from phone screens to a 40-foot wall.</p></div>
 {gal}</section>
@@ -106,10 +114,12 @@ def home():
     return page('/', 'Michael Leng, motion designer', H1 + ' ' + INTRO, body, 'home', 'is-home', f'<script type="application/ld+json">{ld}</script>\n')
 
 def case(k, p):
+    wall = p['id'] == 'ms-max'
     nx = PROJECTS[(k + 1) % len(PROJECTS)]; pv = PROJECTS[k - 1]
     txt = lambda h, t: f'<div class="txt"><h2>{E(h)}</h2><p>{E(t)}</p></div>'
     # The first beat leads with the work, then says what it was.
     secs = ''.join(f'<section class="beat{" first" if j == 0 else ""}">' + (row(rows[0]) + txt(h, t) + ''.join(map(row, rows[1:])) if j == 0 else txt(h, t) + ''.join(map(row, rows))) + '</section>\n' for j, (h, t, rows) in enumerate(p['body']))
+    if wall: secs = secs.replace('<figure class="land" style="--ar:2.6667"><video', '<figure class="land" style="--ar:2.6667"><div class="wall" data-wall><video', 1).replace('</video><figcaption>', '</video></div><figcaption>', 1).replace('landing on the globe</figcaption>', 'landing on the globe. Move across the wall to walk a 5′9″ visitor along it.</figcaption>', 1)
     facts = ''.join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in p['facts'])
     body = f'''<article class="case" style="--c:{p['color']}">
 <header class="case-head"><p class="crumb"><a href="/#work">Work</a><span>{E(p['kind'])}</span></p><h1>{E(p['title'])}</h1><p class="lede">{E(p['lede'])}</p><dl>{facts}</dl></header>
@@ -121,7 +131,7 @@ def write(f, s):
     os.makedirs(os.path.dirname(f) or '.', exist_ok=True); open(f, 'w').write(s)
 write('index.html', home())
 for k, p in enumerate(PROJECTS): write(f'work/{p["id"]}/index.html', case(k, p))
-write('404.html', page('/404', 'Page not found, Michael Leng', 'That page doesn’t exist.', '<section class="lost"><h1>Nothing on this layer.</h1><p>That page doesn’t exist, or it moved when the site was rebuilt.</p><p class="cta"><a class="btn solid" href="/">Back to the reel</a><a class="btn" href="/#work">See the work</a></p></section>', 'home'))
+write('404.html', page('/404', 'Page not found, Michael Leng', 'That page doesn’t exist.', '<div class="bars" aria-hidden="true">' + ''.join(f'<i style="--c:{c};--k:{k}"></i>' for k, c in enumerate(['#eceef1','#ffd54a','#2ec4d6','#00d64f','#c15cff','#ff5a36','#4f7cff'])) + '</div><section class="lost"><h1>Missing footage.</h1><p>That page doesn’t exist, or it moved when the site was rebuilt.</p><p class="cta"><a class="btn solid" href="/">Back to the reel</a><a class="btn" href="/#work">See the work</a></p></section>', 'home', 'is-lost'))
 urls = ['/', '/vibe-coded/'] + [f'/work/{p["id"]}/' for p in PROJECTS]
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc></url>' for u in urls) + '</urlset>\n')
 write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')

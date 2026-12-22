@@ -32,6 +32,8 @@ CLIPS = {
  'careerbuilder/balance':('g:WORK_LIFE_BALANCE_V1.gif',.5,{}), 'careerbuilder/skills':('g:VALUABLE_JOB_SKILLS_V1.gif',.5,{}),
  'careerbuilder/hunt':('g:START_JOB_HUNT_V5_1.gif',.5,{}), 'careerbuilder/growth':('g:VERTICAL_GROWTH_04.gif',.5,{}),
 }
+# Clips you can skim in the gallery get a keyframe every 10 frames so scrubbing stays smooth.
+for n in 'cbs/nfl cash/card max/wall careerbuilder/stress fubo/slate public/keynote verneek/orb pbs/title intuit/notifications'.split(): CLIPS[n][2]['skim'] = 1
 STILLS = {
  'cbs/studio':'g:CBSSports_StudioBackplates_85ich_angle2.png','cbs/rankings':'j:6742f7','cbs/matchups':'j:18cfd3',
  'fubo/epg':'j:2261ea','fubo/channel':'g:Slate-FSN-05__0_00_12_25_.png','fubo/explore':'j:18cdd4',
@@ -60,9 +62,9 @@ for name, (s, pos, o) in CLIPS.items():
     pre = ''
     if o.get('cut') and f.endswith('.mp4'): pre = 'trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,' % o['cut']
     if o.get('hold'): pre += 'tpad=stop_mode=clone:stop_duration=%s,' % o['hold']
-    enc = ['-c:v','libx264','-preset','slow','-crf',str(o.get('crf',24)),'-pix_fmt','yuv420p','-movflags','+faststart','-vf',pre + "scale='min(%d,trunc(iw/2)*2)':-2:flags=lanczos" % o.get('w',1600)]
+    enc = ['-c:v','libx264','-preset','slow','-crf',str(o.get('crf',24)),*(['-g','10'] if o.get('skim') else []),'-pix_fmt','yuv420p','-movflags','+faststart','-vf',pre + "scale='min(%d,trunc(iw/2)*2)':-2:flags=lanczos" % o.get('w',1600)]
     if f.endswith('.mp4'):
-        if o.get('audio') or (os.path.getsize(f) < 1_100_000 and not o.get('cut')):
+        if o.get('audio') or (os.path.getsize(f) < 1_100_000 and not o.get('cut') and not o.get('skim')):
             run('ffmpeg','-y','-v','error','-i',f,'-c','copy',*([] if o.get('audio') else ['-an']),'-movflags','+faststart',out)
         else: run('ffmpeg','-y','-v','error','-i',f,'-an',*enc,out)
     else:

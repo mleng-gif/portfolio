@@ -11,7 +11,7 @@
 "h": 540,
 "d": 2.45,
 "audio": false,
-"kb": 477
+"kb": 531
 },
 "cbs/brady": {
 "w": 720,
@@ -74,7 +74,7 @@
 "h": 450,
 "d": 11.2,
 "audio": false,
-"kb": 2445
+"kb": 3233
 },
 "fubo/movies-slate": {
 "w": 1280,
@@ -144,7 +144,7 @@
 "h": 540,
 "d": 10.1,
 "audio": false,
-"kb": 338
+"kb": 1208
 },
 "public/explainer": {
 "w": 960,
@@ -207,7 +207,7 @@
 "h": 1422,
 "d": 6.03,
 "audio": false,
-"kb": 134
+"kb": 2333
 },
 "cash/bitcoin": {
 "w": 600,
@@ -270,7 +270,7 @@
 "h": 600,
 "d": 11.0,
 "audio": false,
-"kb": 1466
+"kb": 3824
 },
 "max/scatter": {
 "w": 1600,
@@ -305,14 +305,14 @@
 "h": 540,
 "d": 6.0,
 "audio": false,
-"kb": 242
+"kb": 396
 },
 "pbs/title": {
 "w": 600,
 "h": 400,
 "d": 2.52,
 "audio": false,
-"kb": 354
+"kb": 409
 },
 "pbs/diagram": {
 "w": 600,
@@ -326,7 +326,7 @@
 "h": 640,
 "d": 2.68,
 "audio": false,
-"kb": 248
+"kb": 295
 },
 "verneek/mark": {
 "w": 460,
@@ -354,7 +354,7 @@
 "h": 750,
 "d": 10.03,
 "audio": false,
-"kb": 675
+"kb": 1680
 },
 "careerbuilder/salary": {
 "w": 600,
