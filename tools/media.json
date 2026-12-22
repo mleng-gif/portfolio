@@ -1,0 +1,519 @@
+{
+"cbs/eye": {
+"w": 500,
+"h": 282,
+"d": 2.62,
+"audio": false,
+"kb": 665
+},
+"cbs/nfl": {
+"w": 960,
+"h": 540,
+"d": 2.45,
+"audio": false,
+"kb": 477
+},
+"cbs/brady": {
+"w": 720,
+"h": 1080,
+"d": 3.87,
+"audio": false,
+"kb": 1112
+},
+"cbs/packers": {
+"w": 710,
+"h": 400,
+"d": 2.04,
+"audio": false,
+"kb": 159
+},
+"cbs/seahawks": {
+"w": 710,
+"h": 400,
+"d": 2.04,
+"audio": false,
+"kb": 157
+},
+"cbs/cardinals": {
+"w": 710,
+"h": 400,
+"d": 2.04,
+"audio": false,
+"kb": 213
+},
+"cbs/player": {
+"w": 534,
+"h": 300,
+"d": 3.35,
+"audio": false,
+"kb": 309
+},
+"cbs/minshew": {
+"w": 534,
+"h": 300,
+"d": 3.0,
+"audio": false,
+"kb": 484
+},
+"cbs/watson": {
+"w": 534,
+"h": 300,
+"d": 3.25,
+"audio": false,
+"kb": 571
+},
+"fubo/news": {
+"w": 960,
+"h": 540,
+"d": 2.45,
+"audio": false,
+"kb": 803
+},
+"fubo/slate": {
+"w": 800,
+"h": 450,
+"d": 11.2,
+"audio": false,
+"kb": 2445
+},
+"fubo/movies-slate": {
+"w": 1280,
+"h": 720,
+"d": 6.03,
+"audio": false,
+"kb": 672
+},
+"fubo/mancave": {
+"w": 1280,
+"h": 720,
+"d": 5.03,
+"audio": false,
+"kb": 509
+},
+"fubo/mancave-v": {
+"w": 540,
+"h": 960,
+"d": 5.03,
+"audio": false,
+"kb": 184
+},
+"fubo/night-open": {
+"w": 800,
+"h": 450,
+"d": 3.6,
+"audio": false,
+"kb": 941
+},
+"fubo/night-wipe": {
+"w": 800,
+"h": 450,
+"d": 2.6,
+"audio": false,
+"kb": 151
+},
+"fubo/logo-ring": {
+"w": 750,
+"h": 226,
+"d": 6.0,
+"audio": false,
+"kb": 171
+},
+"fubo/logo-bracket": {
+"w": 750,
+"h": 226,
+"d": 6.0,
+"audio": false,
+"kb": 187
+},
+"fubo/football": {
+"w": 760,
+"h": 428,
+"d": 2.05,
+"audio": false,
+"kb": 468
+},
+"public/swarms": {
+"w": 1280,
+"h": 720,
+"d": 11.0,
+"audio": false,
+"kb": 105
+},
+"public/keynote": {
+"w": 960,
+"h": 540,
+"d": 10.1,
+"audio": false,
+"kb": 338
+},
+"public/explainer": {
+"w": 960,
+"h": 540,
+"d": 23.13,
+"audio": false,
+"kb": 788
+},
+"public/nasdaq": {
+"w": 960,
+"h": 540,
+"d": 25.37,
+"audio": false,
+"kb": 712
+},
+"public/assets-spot": {
+"w": 1600,
+"h": 900,
+"d": 30.03,
+"audio": false,
+"kb": 3542
+},
+"public/monologue": {
+"w": 1600,
+"h": 900,
+"d": 30.07,
+"audio": false,
+"kb": 2359
+},
+"public/ad-1": {
+"w": 540,
+"h": 960,
+"d": 23.47,
+"audio": false,
+"kb": 639
+},
+"public/ad-2": {
+"w": 540,
+"h": 960,
+"d": 23.47,
+"audio": false,
+"kb": 648
+},
+"public/ad-3": {
+"w": 540,
+"h": 960,
+"d": 11.0,
+"audio": false,
+"kb": 311
+},
+"cash/invest": {
+"w": 600,
+"h": 338,
+"d": 6.05,
+"audio": false,
+"kb": 74
+},
+"cash/card": {
+"w": 800,
+"h": 1422,
+"d": 6.03,
+"audio": false,
+"kb": 134
+},
+"cash/bitcoin": {
+"w": 600,
+"h": 1068,
+"d": 6.03,
+"audio": false,
+"kb": 98
+},
+"cash/boost": {
+"w": 600,
+"h": 1068,
+"d": 6.03,
+"audio": false,
+"kb": 106
+},
+"cash/btc101": {
+"w": 650,
+"h": 1156,
+"d": 6.04,
+"audio": false,
+"kb": 178
+},
+"cash/btc101-y": {
+"w": 420,
+"h": 746,
+"d": 6.05,
+"audio": false,
+"kb": 117
+},
+"cash/stroke-1": {
+"w": 800,
+"h": 1422,
+"d": 6.03,
+"audio": false,
+"kb": 246
+},
+"cash/stroke-2": {
+"w": 800,
+"h": 1422,
+"d": 6.03,
+"audio": false,
+"kb": 317
+},
+"cash/stroke-3": {
+"w": 800,
+"h": 1422,
+"d": 6.03,
+"audio": false,
+"kb": 269
+},
+"cash/stroke-4": {
+"w": 800,
+"h": 1422,
+"d": 6.03,
+"audio": false,
+"kb": 333
+},
+"max/wall": {
+"w": 1600,
+"h": 600,
+"d": 11.0,
+"audio": false,
+"kb": 1466
+},
+"max/scatter": {
+"w": 1600,
+"h": 600,
+"d": 5.0,
+"audio": false,
+"kb": 3321
+},
+"max/orbit": {
+"w": 1600,
+"h": 600,
+"d": 5.2,
+"audio": false,
+"kb": 1014
+},
+"max/handoff": {
+"w": 1600,
+"h": 600,
+"d": 5.9,
+"audio": false,
+"kb": 2248
+},
+"intuit/topper": {
+"w": 1120,
+"h": 320,
+"d": 8.05,
+"audio": false,
+"kb": 167
+},
+"intuit/notifications": {
+"w": 960,
+"h": 540,
+"d": 6.0,
+"audio": false,
+"kb": 242
+},
+"pbs/title": {
+"w": 600,
+"h": 400,
+"d": 2.52,
+"audio": false,
+"kb": 354
+},
+"pbs/diagram": {
+"w": 600,
+"h": 400,
+"d": 2.2,
+"audio": false,
+"kb": 286
+},
+"verneek/orb": {
+"w": 640,
+"h": 640,
+"d": 2.68,
+"audio": false,
+"kb": 248
+},
+"verneek/mark": {
+"w": 460,
+"h": 590,
+"d": 5.05,
+"audio": false,
+"kb": 147
+},
+"verneek/loop": {
+"w": 460,
+"h": 590,
+"d": 4.7,
+"audio": false,
+"kb": 224
+},
+"verneek/wordmark": {
+"w": 960,
+"h": 540,
+"d": 4.95,
+"audio": false,
+"kb": 57
+},
+"careerbuilder/stress": {
+"w": 600,
+"h": 750,
+"d": 10.03,
+"audio": false,
+"kb": 675
+},
+"careerbuilder/salary": {
+"w": 600,
+"h": 750,
+"d": 15.01,
+"audio": false,
+"kb": 1026
+},
+"careerbuilder/balance": {
+"w": 600,
+"h": 750,
+"d": 12.01,
+"audio": false,
+"kb": 624
+},
+"careerbuilder/skills": {
+"w": 600,
+"h": 750,
+"d": 12.96,
+"audio": false,
+"kb": 1157
+},
+"careerbuilder/hunt": {
+"w": 600,
+"h": 750,
+"d": 13.01,
+"audio": false,
+"kb": 869
+},
+"careerbuilder/growth": {
+"w": 600,
+"h": 750,
+"d": 9.03,
+"audio": false,
+"kb": 389
+},
+"cbs/studio": {
+"w": 1600,
+"h": 900,
+"kb": 145
+},
+"cbs/rankings": {
+"w": 1400,
+"h": 788,
+"kb": 76
+},
+"cbs/matchups": {
+"w": 1400,
+"h": 788,
+"kb": 43
+},
+"fubo/epg": {
+"w": 960,
+"h": 540,
+"kb": 11
+},
+"fubo/channel": {
+"w": 1600,
+"h": 900,
+"kb": 39
+},
+"fubo/explore": {
+"w": 1600,
+"h": 908,
+"kb": 17
+},
+"public/film": {
+"w": 1280,
+"h": 720,
+"kb": 29
+},
+"public/film-agents": {
+"w": 1280,
+"h": 720,
+"kb": 24
+},
+"public/frame-prompt": {
+"w": 1440,
+"h": 810,
+"kb": 40
+},
+"public/frame-index": {
+"w": 1440,
+"h": 810,
+"kb": 35
+},
+"public/frame-planet": {
+"w": 1440,
+"h": 810,
+"kb": 45
+},
+"public/frame-recap": {
+"w": 1440,
+"h": 810,
+"kb": 57
+},
+"cash/matrix": {
+"w": 973,
+"h": 1193,
+"kb": 90
+},
+"max/freeman": {
+"w": 1400,
+"h": 525,
+"kb": 67
+},
+"intuit/justin": {
+"w": 1600,
+"h": 900,
+"kb": 63
+},
+"intuit/justin-b": {
+"w": 1600,
+"h": 900,
+"kb": 66
+},
+"intuit/justin-raw": {
+"w": 960,
+"h": 540,
+"kb": 25
+},
+"intuit/volta": {
+"w": 1400,
+"h": 835,
+"kb": 92
+},
+"intuit/taxi": {
+"w": 800,
+"h": 413,
+"kb": 37
+},
+"pbs/ep-edge": {
+"w": 480,
+"h": 360,
+"kb": 31
+},
+"pbs/ep-illusion": {
+"w": 480,
+"h": 360,
+"kb": 40
+},
+"verneek/aurora": {
+"w": 1600,
+"h": 1600,
+"kb": 211
+},
+"verneek/scene-1": {
+"w": 960,
+"h": 540,
+"kb": 18
+},
+"verneek/scene-2": {
+"w": 960,
+"h": 540,
+"kb": 28
+},
+"verneek/lockup": {
+"w": 960,
+"h": 540,
+"kb": 20
+}
+}

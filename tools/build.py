@@ -1,0 +1,128 @@
+"""Build the static pages: index.html, work/<project>/index.html, 404.html, sitemap.xml. No dependencies."""
+import os, sys, json, hashlib, html
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, 'tools')
+from content import *
+SITE = 'https://mlengco.vercel.app'
+M = json.load(open('tools/media.json')); R = json.load(open('tools/reel.json')); LOGO = open('tools/logo.svg').read().strip()
+E = lambda s: html.escape(s, quote=True)
+ver = lambda f: f'/{f}?v=' + hashlib.md5(open(f, 'rb').read()).hexdigest()[:8]
+BY = {p['id']: p for p in PROJECTS}
+PP = '<svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>'
+
+def media(name, alt):
+    m = M[name]; dim = f'width="{m["w"]}" height="{m["h"]}"'
+    if 'd' not in m: return f'<img src="/assets/{name}.webp" {dim} alt="{E(alt)}" loading="lazy" decoding="async">'
+    base = f'src="/assets/{name}.mp4" poster="/assets/{name}.jpg" {dim} playsinline preload="none" aria-label="{E(alt)}"'
+    return f'<video {base} controls></video>' if m['audio'] else f'<video data-loop {base} muted loop></video>'
+ar = lambda n: M[n]['w'] / M[n]['h']
+
+def row(items):
+    if isinstance(items, str):
+        yid, poster, cap = items[3:].split('|'); m = M[poster]
+        return f'<figure class="film"><button type="button" class="yt" data-yt="{yid}" aria-label="Play {E(cap)}"><img src="/assets/{poster}.webp" width="{m["w"]}" height="{m["h"]}" alt="" loading="lazy"><span class="yt-play">{PP}</span></button><figcaption>{E(cap)}</figcaption></figure>'
+    its = [i.split('|') for i in items]; tot = sum(ar(n) for n, _ in its)
+    return f'<div class="row" style="--tot:{tot:.3f}">' + ''.join(f'<figure class="{"port" if ar(n) < 1 else "land"}" style="--ar:{ar(n):.4f}">{media(n, c)}<figcaption>{E(c)}</figcaption></figure>' for n, c in its) + '</div>'
+
+def page(path, title, desc, body, og, cls='', extra=''):
+    url = SITE + path
+    return f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{E(title)}</title>
+<meta name="description" content="{E(desc)}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website"><meta property="og:url" content="{url}">
+<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}">
+<meta property="og:image" content="{SITE}/assets/og/{og}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1c1f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add('js');try{{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+<link rel="preload" href="/assets/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{ver('assets/site.css')}">
+{extra}</head>
+<body class="{cls}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="/" aria-label="Michael Leng, home">{LOGO}<span>Michael Leng</span></a>
+<nav aria-label="Main"><a href="/#work">Work</a><a href="/vibe-coded/">Vibe-coded</a><a href="/#about">About</a><a href="/#contact">Contact</a></nav>
+<div class="tools"><button type="button" id="motion" aria-pressed="false" aria-label="Pause all motion" title="Pause all motion">{PP}</button><button type="button" id="theme" aria-label="Switch between dark and light" title="Switch between dark and light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z"/></svg></button></div>
+</header>
+<main id="main">
+{body}
+</main>
+<footer><p>Michael Leng, Brooklyn NY</p><p><a href="{LINKS['linkedin']}">LinkedIn</a><a href="{LINKS['vimeo']}">Vimeo</a><a href="{LINKS['studio']}">Jenseits</a><a href="{LINKS['resume']}">Résumé</a></p></footer>
+<script src="{ver('assets/site.js')}" defer></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>
+'''
+
+def home():
+    N = R['frames']; rows = ''; meta = []
+    for k, l in enumerate(R['layers']):
+        p = BY.get(l['id'])
+        if p: name, kind, col, href = p['title'], p['kind'], p['color'], f'/work/{p["id"]}/'
+        elif l['id'] == 'logo': name, kind, col, href = 'Michael Leng', 'Lettering', 'var(--ink)', ''
+        else: name, kind, col, href = 'Vibe-coded', 'Live in the browser', '#ff5c8d', '/vibe-coded/'
+        meta.append(dict(i=l['i'], o=l['o'], cuts=l['cuts'], name=name, kind=kind, href=href)); span = l['o'] - l['i']
+        keys = ''.join(f'<i style="left:{(c - l["i"]) / span * 100:.2f}%"></i>' for c in l['cuts'][1:])
+        label = f'<a href="{href}">{E(name)}</a>' if href else f'<span>{E(name)}</span>'
+        rows += f'<li class="layer" style="--c:{col};--k:{k}"><span class="chip"></span><div class="lname">{label}<small>{E(kind)}</small></div><div class="lane"><div class="bar" style="left:{l["i"] / N * 100:.3f}%;width:{span / N * 100:.3f}%">{keys}</div></div></li>\n'
+    ticks = ''.join(f'<span style="left:{s * R["fps"] / N * 100:.3f}%">{s}s</span>' for s in range(0, N // R['fps'], 5))
+    gal = ''
+    for r in GALLERY:
+        gal += f'<div class="row g{len(r)}" style="--tot:{sum(ar(BY[i]["tile"]) for i in r):.3f}">'
+        for i in r:
+            p = BY[i]; a = ar(p['tile'])
+            gal += f'<a class="tile {"port" if a < 1 else "land"}" style="--ar:{a:.4f};--c:{p["color"]}" href="/work/{i}/"><div class="shot">{media(p["tile"], p["title"] + ", " + p["kind"].lower())}</div><h3>{E(p["title"])}</h3><p>{E(p["kind"])}</p></a>'
+        gal += '</div>\n'
+    vibe = ''.join(f'<a class="piece" href="{u}"><div class="shot"><video data-loop src="/vibe-coded/vid/{v}.mp4" poster="/vibe-coded/img/{v}.jpg" width="896" height="560" muted loop playsinline preload="none" aria-label="{E(t)}"></video></div><h3>{E(t)}</h3><p>{E(d)}</p></a>' for v, t, d, u in VIBE)
+    rec = ''.join(f'<tr><td>{E(a)}</td><th scope="row">{E(b)}</th><td>{E(c)}</td></tr>' for a, b, c in RECORD)
+    body = f'''<section class="comp" id="reel" aria-label="Reel">
+<div class="intro"><h1>{E(H1)}</h1><p>{E(INTRO)}</p>
+<p class="cta"><a class="btn solid" href="#work">See the work</a><a class="btn" href="{LINKS['resume']}">Résumé</a></p>
+<div class="sel" id="sel"><p class="sel-n">Michael Leng</p><p class="sel-k">Lettering</p><a class="off" href="/work/cbs/">Open the case study</a></div></div>
+<div class="viewer" id="viewer"><video id="rv" muted loop playsinline preload="none" poster="/assets/reel-poster.jpg" width="1280" height="720" aria-label="A 35 second reel of the projects listed below"></video><div class="lettering" id="lettering" aria-hidden="true">{LOGO}</div></div>
+<div class="tl" id="tl">
+<div class="tl-head"><div class="ctl"><button type="button" data-a="prev" aria-label="Previous cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h2v11H3zM13 2.5v11L6 8z"/></svg></button><button type="button" data-a="play" id="play" aria-label="Play reel">{PP}</button><button type="button" data-a="next" aria-label="Next cut"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5h2v11h-2zM3 2.5v11L10 8z"/></svg></button><span class="tc" id="tc">00:00:00</span></div><div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="Reel position" aria-valuemin="0" aria-valuemax="{N // R['fps']}" aria-valuenow="0" aria-valuetext="0 seconds">{ticks}</div></div>
+<ol class="layers" id="layers">
+{rows}</ol>
+<div class="phw" aria-hidden="true"><div class="ph" id="ph"><b></b></div></div>
+</div>
+</section>
+<section class="work" id="work"><div class="head"><h2>Work</h2><p>Every piece is shown in the shape it was made for, from phone screens to a 40-foot wall.</p></div>
+{gal}</section>
+<section class="vibe" id="vibe"><div class="head"><h2>Vibe-coded</h2><p>Pieces I design and direct, then build with AI. They all run live in the browser.</p></div>
+<div class="pieces">{vibe}</div><p class="more"><a class="btn" href="/vibe-coded/">See all eleven</a></p></section>
+<section class="about" id="about"><h2>About</h2><div class="prose">{''.join(f'<p>{E(x)}</p>' for x in ABOUT)}</div>
+<table><caption class="vh">Experience, recognition and education</caption><tbody>{rec}</tbody></table></section>
+<section class="contact" id="contact"><h2>Contact</h2><p>{E(CONTACT)}</p><p class="mail"><!--contact--><a class="btn solid" href="{LINKS['linkedin']}">Message me on LinkedIn</a><!--/contact--></p></section>
+<script type="application/json" id="edl">{json.dumps(dict(fps=R['fps'], n=N, layers=meta), ensure_ascii=False)}</script>'''
+    ld = json.dumps({'@context': 'https://schema.org', '@type': 'Person', 'name': 'Michael Leng', 'jobTitle': 'Senior Designer', 'url': SITE, 'worksFor': {'@type': 'Organization', 'name': 'Yahoo Finance'}, 'award': 'Sports Emmy 2016, Best Technical Team', 'sameAs': [LINKS['linkedin'], LINKS['vimeo'], LINKS['studio']]})
+    return page('/', 'Michael Leng, motion designer', H1 + ' ' + INTRO, body, 'home', 'is-home', f'<script type="application/ld+json">{ld}</script>\n')
+
+def case(k, p):
+    nx = PROJECTS[(k + 1) % len(PROJECTS)]; pv = PROJECTS[k - 1]
+    txt = lambda h, t: f'<div class="txt"><h2>{E(h)}</h2><p>{E(t)}</p></div>'
+    # The first beat leads with the work, then says what it was.
+    secs = ''.join(f'<section class="beat{" first" if j == 0 else ""}">' + (row(rows[0]) + txt(h, t) + ''.join(map(row, rows[1:])) if j == 0 else txt(h, t) + ''.join(map(row, rows))) + '</section>\n' for j, (h, t, rows) in enumerate(p['body']))
+    facts = ''.join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in p['facts'])
+    body = f'''<article class="case" style="--c:{p['color']}">
+<header class="case-head"><p class="crumb"><a href="/#work">Work</a><span>{E(p['kind'])}</span></p><h1>{E(p['title'])}</h1><p class="lede">{E(p['lede'])}</p><dl>{facts}</dl></header>
+{secs}</article>
+<nav class="next" aria-label="More work" style="--c:{nx['color']}"><a class="next-a" href="/work/{nx['id']}/"><div class="shot">{media(nx['tile'], '')}</div><div><p>Next project</p><h2>{E(nx['title'])}</h2><p>{E(nx['kind'])}</p></div></a><p class="next-l"><a class="btn" href="/work/{pv['id']}/">Previous: {E(pv['title'])}</a><a class="btn" href="/#work">All work</a></p></nav>'''
+    return page(f'/work/{p["id"]}/', f'{p["title"]}, {p["kind"][0].lower() + p["kind"][1:]} by Michael Leng', p['lede'], body, p['id'], 'is-case')
+
+def write(f, s):
+    os.makedirs(os.path.dirname(f) or '.', exist_ok=True); open(f, 'w').write(s)
+write('index.html', home())
+for k, p in enumerate(PROJECTS): write(f'work/{p["id"]}/index.html', case(k, p))
+write('404.html', page('/404', 'Page not found, Michael Leng', 'That page doesn’t exist.', '<section class="lost"><h1>Nothing on this layer.</h1><p>That page doesn’t exist, or it moved when the site was rebuilt.</p><p class="cta"><a class="btn solid" href="/">Back to the reel</a><a class="btn" href="/#work">See the work</a></p></section>', 'home'))
+urls = ['/', '/vibe-coded/'] + [f'/work/{p["id"]}/' for p in PROJECTS]
+write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{SITE}{u}</loc></url>' for u in urls) + '</urlset>\n')
+write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n')
+print('built', len(urls), 'pages')

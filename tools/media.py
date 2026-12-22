@@ -1,0 +1,86 @@
+"""Encode every clip and still the site uses into assets/. Run only when media changes.
+Usage: python3 tools/media.py <dir with jenseits public/assets> <dir with squarespace originals>
+"""
+import sys, os, glob, subprocess, json
+from PIL import Image
+J, G = sys.argv[1], sys.argv[2]
+OUT = os.path.join(os.path.dirname(__file__), '..', 'assets')
+# name: (source, poster position 0-1, options)
+CLIPS = {
+ 'cbs/eye':('j:55345f',.5,{}), 'cbs/nfl':('j:231b93',.75,{'cut':(0,23),'hold':.7}), 'cbs/brady':('j:038965',.5,{}),
+ 'cbs/packers':('g:NFLT-BUMP-Team-Transition-GB.gif',.6,{'cut':(0,38),'hold':.9}), 'cbs/seahawks':('g:NFLT-BUMP-Team-Transition-SEA.gif',.6,{'cut':(0,38),'hold':.9}),
+ 'cbs/cardinals':('g:NFLT-BUMP-Team-Transition-ARZ.gif',.6,{'cut':(0,38),'hold':.9}), 'cbs/player':('j:145780',.6,{}),
+ 'cbs/minshew':('j:b95b69',.55,{}), 'cbs/watson':('j:eb3b65',.55,{}),
+ 'fubo/news':('j:83b0a8',.6,{}), 'fubo/slate':('j:4119f2',.75,{}), 'fubo/movies-slate':('j:4cca2f',.5,{}),
+ 'fubo/mancave':('j:82a948',.55,{}), 'fubo/mancave-v':('j:24f768',.55,{}), 'fubo/night-open':('j:8f720d',.6,{}),
+ 'fubo/night-wipe':('j:ef220e',.5,{'cut':(10,88)}), 'fubo/logo-ring':('j:541af8',.5,{}), 'fubo/logo-bracket':('j:aa54d2',.6,{}),
+ 'fubo/football':('j:8d3c93',.6,{}),
+ 'public/swarms':('j:5f08d2',.55,{}), 'public/keynote':('j:26e470',.5,{}), 'public/explainer':('j:c299ed',.5,{}),
+ 'public/nasdaq':('j:497c8a',.6,{}), 'public/assets-spot':('j:6ccb1c',.55,{'audio':1}), 'public/monologue':('j:058a1a',.92,{'audio':1}),
+ 'public/ad-1':('j:5db6b2',.5,{}), 'public/ad-2':('j:1e80d1',.5,{}), 'public/ad-3':('j:22e918',.5,{}),
+ 'cash/invest':('j:941884',.6,{}), 'cash/card':('g:2022Q1_B_Cash_Card_Animation_Line_Phase1_Customization_Light_MakeYourDebitCardYours_9x16.gif',.7,{}),
+ 'cash/bitcoin':('g:2022Q1_B_Bitcoin_Animation_Line_Phase1_Fractional_Dark_Got1Dollar_9x16.gif',.7,{}),
+ 'cash/boost':('g:2022Q1_B_Cash_Card_Animation_Line_Phase1_Boost_Dark_InstantDiscountsandCashBack_9x17.gif',.7,{}),
+ 'cash/btc101':('g:9x16_BTC_101_BLK_02.gif',.6,{}), 'cash/btc101-y':('j:40deb0',.6,{}),
+ 'cash/stroke-1':('g:Stroke_Animation_G_07.gif',.6,{}), 'cash/stroke-2':('g:Stroke_Animation_B_02.gif',.6,{}),
+ 'cash/stroke-3':('g:Stroke_Animation_B_04.gif',.6,{}), 'cash/stroke-4':('g:Stroke_Animation_B_01.gif',.6,{}),
+ 'max/wall':('j:3dc33f',.5,{'crf':28}), 'max/scatter':('j:80d7f5',.2,{'crf':29}), 'max/orbit':('j:58fa3f',.5,{'crf':28}), 'max/handoff':('j:f40073',.8,{'crf':29}),
+ 'intuit/topper':('j:0f56ae',.5,{}), 'intuit/notifications':('j:ebf032',.5,{}),
+ 'pbs/title':('j:f46004',.7,{}), 'pbs/diagram':('j:8d37fe',.6,{}),
+ 'verneek/orb':('g:composite_orb_9_1.gif',.5,{'crf':30,'w':640}), 'verneek/mark':('j:2df9a8',.75,{}), 'verneek/loop':('j:b7aea7',.5,{}), 'verneek/wordmark':('j:f92cc5',.9,{}),
+ 'careerbuilder/stress':('g:JOB_HUNTING_STRESSFUL_EXPERIENCE_3.gif',.5,{}), 'careerbuilder/salary':('g:SALARY_INCREASE_v3.gif',.5,{}),
+ 'careerbuilder/balance':('g:WORK_LIFE_BALANCE_V1.gif',.5,{}), 'careerbuilder/skills':('g:VALUABLE_JOB_SKILLS_V1.gif',.5,{}),
+ 'careerbuilder/hunt':('g:START_JOB_HUNT_V5_1.gif',.5,{}), 'careerbuilder/growth':('g:VERTICAL_GROWTH_04.gif',.5,{}),
+}
+STILLS = {
+ 'cbs/studio':'g:CBSSports_StudioBackplates_85ich_angle2.png','cbs/rankings':'j:6742f7','cbs/matchups':'j:18cfd3',
+ 'fubo/epg':'j:2261ea','fubo/channel':'g:Slate-FSN-05__0_00_12_25_.png','fubo/explore':'j:18cdd4',
+ 'public/film':'j:2fa0e3','public/film-agents':'g:agents-on-public.jpg','public/frame-prompt':'j:05c27b','public/frame-index':'j:0653cb','public/frame-planet':'j:d30fc8','public/frame-recap':'j:ef3c9e',
+ 'cash/matrix':'j:1a1eb9',
+ 'max/freeman':'j:dc03e6',
+ 'intuit/justin':'g:_INTU-EBFY21-Justin-A-16x9-Assembly-30s-DirectorsCut-04__0-00-22-20_.png','intuit/justin-b':'g:_INTU-EBFY21-Justin-A-16x9-03-25_Second-april_2__0-00-16-10_.png',
+ 'intuit/justin-raw':'g:justin_selects_low_res__0-00-00-00_.png',
+ 'intuit/volta':'j:6bda4b','intuit/taxi':'j:50079a',
+ 'pbs/ep-edge':'j:cc70f4','pbs/ep-illusion':'j:f10026',
+ 'verneek/aurora':'g:Orb_08-AURORA_3__0-00-02-23__2.png','verneek/scene-1':'j:b77996','verneek/scene-2':'j:3c60ac','verneek/lockup':'j:cdc8bc',
+}
+def src(s):
+    k, n = s.split(':', 1)
+    return glob.glob(f'{J}/{n}*')[0] if k == 'j' else f'{G}/{n}'
+run = lambda *a, **k: subprocess.run(a, check=True, **k)
+def probe(f):
+    r = json.loads(subprocess.run(['ffprobe','-v','0','-show_streams','-show_format','-of','json',f],capture_output=True,text=True).stdout)
+    v = next(s for s in r['streams'] if s['codec_type']=='video')
+    return v['width'], v['height'], float(r['format']['duration']), any(s['codec_type']=='audio' for s in r['streams'])
+man = {}
+for name, (s, pos, o) in CLIPS.items():
+    f, out = src(s), f'{OUT}/{name}.mp4'
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    # 'cut' trims the frames where a transition's transparency was baked to white; 'hold' rests on the last good frame.
+    pre = ''
+    if o.get('cut') and f.endswith('.mp4'): pre = 'trim=start_frame=%d:end_frame=%d,setpts=PTS-STARTPTS,' % o['cut']
+    if o.get('hold'): pre += 'tpad=stop_mode=clone:stop_duration=%s,' % o['hold']
+    enc = ['-c:v','libx264','-preset','slow','-crf',str(o.get('crf',24)),'-pix_fmt','yuv420p','-movflags','+faststart','-vf',pre + "scale='min(%d,trunc(iw/2)*2)':-2:flags=lanczos" % o.get('w',1600)]
+    if f.endswith('.mp4'):
+        if o.get('audio') or (os.path.getsize(f) < 1_100_000 and not o.get('cut')):
+            run('ffmpeg','-y','-v','error','-i',f,'-c','copy',*([] if o.get('audio') else ['-an']),'-movflags','+faststart',out)
+        else: run('ffmpeg','-y','-v','error','-i',f,'-an',*enc,out)
+    else:
+        im = Image.open(f); fr=[]; ms=0
+        for i in range(im.n_frames):
+            im.seek(i); fr.append(im.convert('RGB').tobytes()); ms += im.info.get('duration') or 40
+        fps = round(len(fr)*1000/ms, 3)
+        if o.get('cut'): fr = fr[slice(*o['cut'])]
+        p = subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{im.width}x{im.height}','-r',str(fps),'-i','-',*enc,out],stdin=subprocess.PIPE)
+        for _ in range(o.get('loop',1)):
+            for b in fr: p.stdin.write(b)
+        p.stdin.close(); assert p.wait()==0
+    w,h,d,a = probe(out)
+    run('ffmpeg','-y','-v','error','-ss',str(d*pos),'-i',out,'-frames:v','1','-q:v','4',f'{OUT}/{name}.jpg')
+    man[name]=dict(w=w,h=h,d=round(d,2),audio=a,kb=os.path.getsize(out)//1024)
+for name, s in STILLS.items():
+    im = Image.open(src(s)).convert('RGB'); im.thumbnail((1600,1600))
+    os.makedirs(os.path.dirname(f'{OUT}/{name}'), exist_ok=True)
+    im.save(f'{OUT}/{name}.webp', quality=80, method=6)
+    man[name]=dict(w=im.width,h=im.height,kb=os.path.getsize(f'{OUT}/{name}.webp')//1024)
+json.dump(man, open(os.path.join(os.path.dirname(__file__),'media.json'),'w'), indent=0)
